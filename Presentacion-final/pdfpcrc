@@ -1,0 +1,11 @@
+# Configuracion de pdfpc para presentacion_final (y Presentacion_ELO307): mas espacio para el guion.
+# pdfpc no acepta un archivo de configuracion por linea de comandos; para usarla:
+#     mkdir -p ~/.config/pdfpc && cp pdfpcrc ~/.config/pdfpc/pdfpcrc
+#
+# Con estos valores, en una pantalla de 1920 x 1080 la nota ocupa 960 x 680 px en vez de
+# 768 x 540, y todas caben aun con la letra en 24 pt (tecla + dos veces). Ver revisar_notas.py.
+
+# Diapositiva actual en la mitad izquierda (por defecto, 60 %)
+option current-size 50
+# Diapositiva siguiente mas baja, para dejarle alto a la nota (por defecto, 70 %)
+option next-height 30

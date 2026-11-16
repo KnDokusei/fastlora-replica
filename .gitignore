@@ -38,4 +38,11 @@ results/**
 .claude/
 
 # Material del curso
-Presentacion-avance/PautaRevision*.pdf
+**/PautaRevision*.pdf
+
+# Guion generado al compilar la presentación final
+*.gui
+
+# Logos de la USM y de Electrónica: no se publican, tampoco dentro de los PDF compilados
+Presentacion-final/figuras/
+Presentacion-final/*.pdf

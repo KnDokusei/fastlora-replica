@@ -1,0 +1,790 @@
+% Presentación final IPD-438: replicación independiente de la validación de FAST-LoRa (20 min).
+% Continúa la presentación de avance (27-oct): retoma su pregunta, su reloj, sus cabos sueltos y las tres
+% cosas que prometió mostrar hoy (Fig. 3c, Tabla 6 y Fig. 6). Los conceptos del avance van en un solo repaso.
+% Plantilla del Departamento (Madrid, whale y logos), con la paleta USM medida en los logos oficiales
+% (la misma de beamerthemeUSM.sty).
+%
+% Compilar desde Presentacion-final/:   latexmk -pdf presentacion_final.tex
+% Datos: ../Informe-final/datos/mae_r.dat, ../Figuras/datos/fig6.dat y datos/* (generar_datos.py).
+%
+% Cada diapositiva termina con \guion{m:ss}{texto}: lo que se dice y su tiempo objetivo (unos 17 min de 20).
+%   - El texto va al PDF como nota de pdfpc:   pdfpc presentacion_final.pdf
+%   - También se escribe en presentacion_final.gui, que lee guion_final.tex (guion para ensayar):
+%     latexmk -pdf guion_final.tex, después de esta.
+% Pauta final (PautaRevisionPresentaciones_Informes_IPD438.pdf): problema 10, contenidos previos 15, método 15,
+% resultados 15, conclusiones 10, referencias 5; forma 30, de ellos 10 por la promesa y qué recordar.
+
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% --- Configuración estética (plantilla del Departamento) ---
+\usetheme{Madrid}
+\usecolortheme{whale}
+\usefonttheme{professionalfonts}
+\setbeamerfont{subtitle}{size=\small}
+
+% --- Paquetes ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{amsmath}
+\usepackage{icomma}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\pgfkeys{/pgf/number format/.cd,use comma,1000 sep={}}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,calc,positioning,patterns.meta}
+\usepackage{appendixnumberbeamer}
+\usepackage{refcount}
+% Metadatos para pdfpc: 20 min y aviso en los últimos 3; la última diapositiva propia se fija abajo
+\usepackage[duration=20,lastminutes=3]{pdfpc}
+\graphicspath{{figuras/}}
+
+% --- Metadatos ---
+\title[¿Calcular en vez de simular?]{¿Calcular en vez de simular?}
+\subtitle{Replicación independiente de la validación de FAST-LoRa}
+\author[M. Perez Nieto]{Matias Perez Nieto}
+\institute[USM]{Departamento de Electrónica\\Universidad Técnica Federico Santa María}
+\date[IPD-438 · 1-dic-2026]{IPD-438\enspace\textperiodcentered\enspace Presentación final\enspace\textperiodcentered\enspace 1 de diciembre de 2026}
+
+% --- Logos ---
+% No se publican en el repositorio: si faltan en figuras/ (logo-usm.jpg, logo-electronica.jpg), la
+% presentación compila sin ellos.
+\newcommand{\logoSiExiste}[2]{\IfFileExists{figuras/#2.jpg}{\includegraphics[height=#1]{#2}}{}}
+\titlegraphic{
+    \logoSiExiste{1.2cm}{logo-usm}\hspace*{1cm}%
+    \logoSiExiste{1.2cm}{logo-electronica}
+}
+\logo{\logoSiExiste{0.8cm}{logo-electronica}}
+
+% --- Paleta USM: azul, dorado y rojo del escudo, verde de Electrónica ---
+\definecolor{usmAzul}{RGB}{2,98,148}
+\definecolor{usmDorado}{RGB}{250,176,23}
+\definecolor{usmRojo}{RGB}{214,26,43}
+\definecolor{eloVerde}{RGB}{77,175,12}
+\definecolor{gris}{RGB}{108,113,120}
+\definecolor{usmTexto}{RGB}{33,37,41}
+\colorlet{azulClaro}{usmAzul!8}
+
+\setbeamercolor{structure}{fg=usmAzul}
+\setbeamercolor{alerted text}{fg=usmRojo}
+\setbeamercolor{itemize item}{fg=usmDorado}
+\setbeamercolor{block body}{bg=azulClaro}
+\setbeamercolor{pregunta}{fg=white,bg=usmAzul}
+
+% --- Ajustes ---
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.7cm,text margin right=0.7cm}
+\AtBeginDocument{\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax}
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamerfont{block body}{size=\footnotesize}
+
+\pgfplotsset{lamina/.style={
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  legend style={font=\scriptsize,draw=none,fill=none},
+  axis lines=left, grid=major, grid style={gray!20}}}
+
+% ---- Guion ----
+% \guion{m:ss}{texto}: lo que se dice en la diapositiva y su tiempo objetivo. \parrafo separa párrafos.
+% El texto va al PDF como nota de pdfpc y a \jobname.gui (lo lee guion_final.tex). La nota se escribe con
+% \pdfstringdef, que la deja en UTF-16: el \pdfpcnote del paquete pdfpc copia los bytes UTF-8 tal cual con
+% pdflatex, y pdfpc muestra mal las tildes. (Mismo mecanismo que Presentacion_ELO307.tex.)
+\protected\def\parrafo{\par}
+\pdfstringdefDisableCommands{\def\parrafo{\textLF\textLF}}
+\newwrite\archivoguion
+\AtBeginDocument{\immediate\openout\archivoguion=\jobname.gui}
+\makeatletter
+\newcount\guion@seg  % segundos acumulados al terminar cada diapositiva
+\ExplSyntaxOn
+\cs_new:Npn \guion@reloj #1
+  {
+    \int_div_truncate:nn {#1} {60} :
+    \int_compare:nNnT { \int_mod:nn {#1} {60} } < {10} {0}
+    \int_mod:nn {#1} {60}
+  }
+\ExplSyntaxOff
+\newcommand{\guion}[2]{\only<1>{\guion@nota#1\@nil{#2}}}
+\def\guion@nota#1:#2\@nil#3{%
+  \global\advance\guion@seg by \numexpr#1*60+#2\relax
+  \edef\guion@t{#1:#2}%
+  \edef\guion@fin{\guion@reloj{\guion@seg}}%
+  \pdfstringdef\guion@pdf{[\guion@t, hasta \guion@fin]\space#3}%
+  \pdfannot width 0pt height 0pt depth 0pt {/Subtype /Text /Contents (\guion@pdf) /F 6}%
+  \protected@write\archivoguion{}{\string\diapositiva{\thepage}{\insertframenumber}%
+    {\guion@t}{\guion@fin}{#3}}%
+}
+\makeatother
+
+% --- Elementos propios ---
+% Potencia de diez en modo texto, para las cifras grandes: \pot{\textminus14} da ×10⁻¹⁴
+\newcommand{\pot}[1]{\,\texttimes\,10\textsuperscript{#1}}
+\tikzset{
+  caja/.style={draw=#1,line width=0.7pt,rounded corners=2pt,align=center,fill=#1!8,inner sep=3pt,minimum height=1.05cm},
+  flecha/.style={-{Stealth[length=2.2mm]},line width=0.8pt,usmTexto},
+  gw/.pic={
+    \draw[line width=1.3pt,usmTexto] (0,0) -- (0,0.66);
+    \draw[line width=1.3pt,usmTexto] (-0.16,0) -- (0.16,0);
+    \fill[usmDorado] (0,0.76) circle (0.08);
+    \draw[usmDorado,line width=0.8pt] (0,0.76) ++(-40:0.24) arc (-40:40:0.24);
+    \draw[usmDorado,line width=0.8pt] (0,0.76) ++(140:0.24) arc (140:220:0.24);}}
+% Cifra destacada con su descripción
+\newcommand{\cifra}[3][3.1cm]{%
+  \begin{minipage}[t]{#1}\centering
+    {\color{usmAzul}\fontsize{20}{22}\selectfont\bfseries #2}\\[3pt]
+    {\scriptsize\color{usmTexto}#3}
+  \end{minipage}}
+% Franja con la pregunta o la idea central
+\newcommand{\pregunta}[1]{%
+  \begin{beamercolorbox}[rounded=true,shadow=false,center,sep=5pt,wd=0.82\textwidth]{pregunta}
+    \normalsize\bfseries #1
+  \end{beamercolorbox}}
+% Nota gris al pie, sin tapar el logo
+\newcommand{\nota}[1]{\par\vfill\noindent
+  \parbox{0.76\textwidth}{\raggedright\scriptsize\color{gris}#1}\par}
+% Paso numerado del método
+\newcommand{\paso}[3]{%
+  \begin{minipage}[t]{3.3cm}
+    \tikz[baseline=-0.6ex]\node[circle,fill=usmDorado,text=usmTexto,minimum size=0.55cm,inner sep=0pt,
+      font=\small\bfseries]{#1};\enspace{\color{usmAzul}\bfseries\small #2}\par\vspace{3pt}
+    {\raggedright\footnotesize #3\par}
+  \end{minipage}}
+% Etiqueta pequeña con fondo de color
+\newcommand{\etiqueta}[2][usmDorado]{\tikz[baseline=(t.base)]\node[fill=#1,text=usmTexto,
+  rounded corners=1pt,inner xsep=3pt,inner ysep=1.6pt,font=\scriptsize\bfseries](t){#2};}
+% Marca de lo prometido en el avance, arriba a la derecha bajo el título
+\newcommand{\prometido}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,fill=usmDorado,text=usmTexto,rounded corners=1pt,inner xsep=4pt,inner ysep=2pt,
+      font=\scriptsize\bfseries] at ([xshift=-0.7cm,yshift=-1.12cm]current page.north east)
+      {Prometido en el avance, #1 de 3};
+  \end{tikzpicture}}
+% Filas de una tabla generada (\input no sirve dentro de tabular: \bottomrule queda fuera de lugar)
+\makeatletter\newcommand{\filas}[1]{\@@input #1 }\makeatother
+% Celda destacada en las tablas generadas
+\newcommand{\destacar}[1]{{\color{usmRojo}\bfseries #1}}
+
+\begin{document}
+\pdfpcsetup{enduserslide=\getpagerefnumber{final}}
+
+% =====================================================================
+{\logo{}
+\begin{frame}
+  \titlepage
+  \guion{0:20}{%
+    Buenas tardes. Soy Matias Perez y esta es la presentación final de la réplica de FAST-LoRa. Hace un
+    mes, en el avance, dejé una pregunta abierta. Hoy traigo la respuesta.}
+\end{frame}}
+
+% =====================================================================
+\section{Motivación}
+\begin{frame}{El avance dejó una pregunta: ¿cuándo creerle a un simulador de 8 ms?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}
+      \centering
+      % El reloj del avance: la vuelta completa son los 5 min de FLoRa y la astilla los 8 ms de FAST-LoRa
+      \begin{tikzpicture}
+        \draw[line width=5pt,usmAzul!20] (0,0) circle (1.35cm);
+        \draw[line width=5pt,usmAzul] (0,1.35cm) arc (90:-265:1.35cm);
+        \draw[line width=5pt,usmRojo] (0,1.35cm) arc (90:83:1.35cm);
+        \node[font=\small,align=center] at (0,0)
+          {\textcolor{usmAzul}{\bfseries 5 min}\\[0.5mm]\textcolor{usmRojo}{\bfseries 8 ms}};
+      \end{tikzpicture}\\[2mm]
+      {\scriptsize FLoRa y FAST-LoRa con 200 nodos~[1]}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{block}{Lo que afirma el artículo~[1]}
+        Error absoluto medio (MAE) de $0{,}94\times10^{-2}$ en la PDR y de 0,040~bits/mJ en la eficiencia energética
+        (EE), con un cálculo mil veces más rápido.
+      \end{block}
+      \begin{block}{Sin embargo}
+        Lo validaron solo sus autores, contra un FLoRa que ellos modificaron, y \alert{con una sola corrida del
+        simulador por red}.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{5mm}
+  \centering
+  \pregunta{¿Cuánto de ese error es del modelo y cuánto es azar del simulador?}
+
+  \vspace{3mm}
+  {\scriptsize Prometido en el avance para hoy, hecho por mí:\enspace
+    \etiqueta{1\,·\,Fig.~3c}\enspace\etiqueta{2\,·\,Tabla~6}\enspace\etiqueta{3\,·\,Fig.~6}\par}
+  \guion{1:30}{%
+    En el avance partimos con este reloj. La vuelta completa son los cinco minutos que FLoRa tarda en simular
+    una red de 200 nodos; la astilla roja son los ocho milisegundos de FAST-LoRa. Con esa diferencia se
+    pueden probar miles de configuraciones en lo que FLoRa prueba una.
+    \parrafo
+    El artículo dice que esa rapidez casi no cuesta exactitud. Como vimos, esa validación la hicieron solo
+    los autores y contra su propio FLoRa. Trabajando apareció un tercer punto que en el avance no había
+    visto: corrieron el simulador una sola vez por red.
+    \parrafo
+    Eso cambia la pregunta. Ya no basta con repetir sus números: hay que saber cuánto de su error es del
+    modelo y cuánto es azar del propio simulador.
+    \parrafo
+    También les prometí tres cosas para hoy, hechas por mí: la Fig. 3c, la Tabla 6 y la Fig. 6. Van a
+    aparecer con esta misma etiqueta amarilla.}
+\end{frame}
+
+% =====================================================================
+\section{Contenidos previos}
+\begin{frame}{Repaso: FLoRa cuenta paquetes, FAST-LoRa calcula probabilidades}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm,
+          nodo/.style={circle,fill=usmAzul,inner sep=0pt,minimum size=5pt},
+          enlace/.style={-{Stealth[length=2.2mm]},line width=0.8pt,usmAzul}]
+        \draw[gris!40,rounded corners=3pt,fill=azulClaro] (0,0) rectangle (5.6,4.2);
+        \pic at (1.9,1.9) {gw};
+        \pic at (4.2,0.9) {gw};
+        \foreach \p in {(0.5,3.8),(1.3,0.5),(2.7,3.7),(5.1,3.9),(5.2,0.4),(0.6,1.3),(3.0,0.6),(4.8,2.5),(3.5,2.9),(1.1,3.1)}
+          \node[nodo] at \p {};
+        \node[nodo] (a) at (0.6,1.3) {};
+        \draw[enlace] (a) -- (1.75,2.5);
+        \node[nodo] (b) at (4.8,2.5) {};
+        \draw[enlace] (b) -- (4.35,1.75);
+        \node[nodo] (c) at (5.1,3.9) {};
+        \draw[-{Stealth[length=2.2mm]},line width=0.8pt,gris,dashed] (c) -- (2.15,2.75);
+        \node[font=\scriptsize,text=gris,anchor=south] at (3.9,3.45) {débil};
+        \node[nodo] (d) at (2.7,3.7) {};
+        \node[nodo] (e) at (1.1,3.1) {};
+        \draw[enlace,usmRojo] (d) -- (2.05,2.85);
+        \draw[enlace,usmRojo] (e) -- (1.8,2.8);
+        \node[text=usmRojo,font=\bfseries] at (1.95,3.2) {$\times$};
+        \node[font=\scriptsize,text=usmRojo,anchor=east] at (1.0,3.65) {choque};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{block}{Un paquete llega si llega fuerte y no choca}
+        \[
+          \mathrm{PDR}=\textcolor{usmAzul}{\psi}\cdot\textcolor{usmRojo}{\zeta}
+        \]
+        $\psi$: probabilidad de llegar sobre la sensibilidad del gateway, con el modelo de propagación de~[3].\\[2pt]
+        $\zeta$: probabilidad de sobrevivir a los choques, con los umbrales de captura de~[4].\\[2pt]
+        Con varios gateways basta que uno lo reciba.
+      \end{block}
+      \begin{block}{Dos maneras de obtenerla}
+        FLoRa~[2] genera cada paquete durante 5 días simulados y cuenta los que llegan.
+        FAST-LoRa~[1] calcula $\psi$ y $\zeta$ para todos los nodos de una vez.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{3mm}
+  \centering
+  {\small Lanzar una moneda muchas veces, o calcular que la probabilidad es $1/2$.\par}
+  \guion{1:15}{%
+    Un repaso corto de lo que vimos en el avance. Un paquete se pierde por una de dos razones: llega más
+    débil que la sensibilidad del gateway, o choca con el de otro nodo y no lo supera en potencia. La
+    primera probabilidad es psi, la segunda zeta, y la PDR es su producto.
+    \parrafo
+    FLoRa obtiene la PDR contando: genera cada paquete y divide los que llegan por los que se enviaron.
+    FAST-LoRa la calcula. Es la moneda del avance: lanzarla muchas veces o saber que la probabilidad es un
+    medio.
+    \parrafo
+    La idea nueva de esta presentación sale justamente de esa moneda.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{FLoRa también tiene azar, y es del tamaño del MAE reportado}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \small
+      En 5 días, FLoRa lanza la moneda unas 432 veces por nodo. Con una PDR real de 0,5, la que mide varía en
+      \alert{$\pm0{,}024$} de una corrida a otra.
+
+      \vspace{4mm}
+      Si se promedian $R$ corridas:
+      \[
+        \sigma=\sqrt{\frac{p\,(1-p)}{432\,R}}\qquad
+        \mathrm{MAE}_{\min}=\sqrt{\tfrac{2}{\pi}}\;\overline{\sigma}
+      \]
+      Aunque el modelo fuera exacto, su MAE no bajaría de ese \alert{piso de ruido}. El piso baja como
+      $1/\sqrt{R}$; un error propio del modelo, no.
+
+      \vspace{3mm}
+      Por nodo: $z=(\mathrm{PDR}_{\text{FLoRa}}-\mathrm{PDR}_{\text{modelo}})/\sigma$. Si todo fuera azar,
+      el 4,6~\% de los nodos tendría $|z|>2$.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[lamina, grid=none, width=\linewidth, height=4.8cm, xmin=0.42, xmax=0.58, ymin=0, ymax=19,
+            ytick=\empty, axis y line=none, xtick={0.452,0.5,0.548},
+            xticklabels={$0{,}452$,$0{,}500$,$0{,}548$},
+            xlabel={PDR que mide FLoRa en una corrida}, samples=121, domain=0.42:0.58]
+          \addplot[name path=f, usmAzul, thick] {exp(-(x-0.5)^2/(2*0.024^2))/(0.024*sqrt(2*pi))};
+          \path[name path=eje] (axis cs:0.42,0) -- (axis cs:0.58,0);
+          \addplot[usmAzul!15] fill between[of=f and eje, soft clip={domain=0.452:0.548}];
+          \node[font=\scriptsize,align=center,text=usmTexto] at (axis cs:0.4765,5) {95~\%\\de las\\corridas};
+          \draw[usmRojo,thick,dashed] (axis cs:0.5,0) -- (axis cs:0.5,18.2)
+            node[above,font=\scriptsize] {PDR real};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \guion{1:45}{%
+    FLoRa no lanza la moneda infinitas veces: en cinco días simulados son unos 432 paquetes por nodo. Con una
+    PDR real de 0,5, una corrida puede dar 0,48 o 0,52 sin que nada esté mal. Esa variación es mayor que
+    todo el error medio que reporta el artículo.
+    \parrafo
+    La consecuencia es directa. Aunque FAST-LoRa calculara la probabilidad exacta, su error contra una
+    corrida de FLoRa no podría bajar de cierto valor, que llamo piso de ruido. Depende solo de la PDR y del
+    número de corridas que se promedian.
+    \parrafo
+    Eso da la manera de separar las dos cosas: promediar más corridas. El piso baja como uno partido por
+    raíz de R. Un error propio del modelo no baja. Y nodo a nodo, si todo fuera azar, solo un 4,6 por
+    ciento de los nodos quedaría a más de dos desviaciones.
+    \parrafo
+    Esta es la idea que quiero que se lleven: antes de creerle a un error medio, hay que compararlo con el
+    ruido de la referencia.}
+\end{frame}
+
+% =====================================================================
+\section{Método}
+\begin{frame}{Cuatro pasos: reproducir, auditar, separar el ruido y cronometrar}
+  \centering
+  \paso{1}{Reproducir}{Scripts de los autores sin cambios, en un contenedor con sus versiones. Sus datos crudos,
+    recuperados del historial de git, son la referencia.}\hfill
+  \paso{2}{Auditar}{Artículo contra código y contra FLoRa oficial. Cada diferencia se vuelve una variante del
+    modelo y se mide por separado.}\hfill
+  \paso{3}{Separar el ruido}{FLoRa 4 veces más en cada una de las 80 redes (320 corridas). MAE contra el
+    promedio de $R=1$ a 5 corridas.\\[2pt]\etiqueta{no estaba en el plan}}\hfill
+  \paso{4}{Cronometrar}{La grilla de la Fig.~6 de [1]: 10 a 200 nodos, 1 a 5 gateways, en serie.}
+
+  \vspace{5mm}
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[caja=gris,text width=2.9cm] (d) at (0,0) {Datos de los autores\\Exp.~1: 144 configuraciones\\Exp.~2: 80 redes, 13\,200 nodos};
+    \node[caja=usmAzul,text width=3.6cm] (f) at (4.4,0.62) {FLoRa en Docker: OMNeT++ 6.0.3,\\INET 4.4.1, FLoRa de los autores};
+    \node[caja=usmDorado,text width=3.6cm] (m) at (4.4,-0.62) {FAST-LoRa en Python:\\código validado y 8 variantes};
+    \node[caja=usmTexto,text width=2.6cm] (c) at (8.7,0) {Comparación nodo a nodo:\\MAE, sesgo, piso, $z$};
+    \draw[flecha] (d.east) -- (f.west);
+    \draw[flecha] (d.east) -- (m.west);
+    \draw[flecha] (f.east) -- (c.west);
+    \draw[flecha] (m.east) -- (c.west);
+  \end{tikzpicture}
+
+  \nota{Exp.~1: un nodo y un gateway. Exp.~2: 10 a 500 nodos con 1 a 4 gateways. Exp.~3: tiempos.\\
+    Criterio de éxito, fijado antes de simular: MAE de la PDR $\le2\times10^{-2}$ y de la EE $\le0{,}08$~bits/mJ.}
+  \guion{1:30}{%
+    El trabajo siguió cuatro pasos. Primero, reproducir: corrí los scripts de los autores sin cambios, en un
+    contenedor con las versiones que pide su FLoRa. La referencia son sus datos crudos, que se habían borrado
+    del repositorio y recuperé del historial de git.
+    \parrafo
+    Segundo, auditar. Cada diferencia entre el artículo, el código y FLoRa la convertí en una variante del
+    modelo, para medir su efecto por separado sobre las mismas redes.
+    \parrafo
+    El tercero no estaba en el plan del avance: correr FLoRa cuatro veces más en cada una de las 80 redes,
+    320 corridas, para aplicar lo de la lámina anterior. Eso tomó varios días en un segundo equipo.
+    \parrafo
+    Cuarto, cronometrar ambos con la grilla de la Fig. 6. En el avance el criterio de éxito era cualitativo;
+    antes de correr el Exp. 2 le puse números: hasta el doble del error del artículo.}
+\end{frame}
+
+% =====================================================================
+\section{Resultados}
+\begin{frame}{La Fig.~3c, hecha por mí, es idéntica a la del artículo}
+  \prometido{1}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[lamina, width=\linewidth, height=5.6cm, xmin=7, xmax=12, ymin=0, ymax=1.04,
+            xlabel={Factor de ensanchamiento (SF)}, ylabel={PDR, un nodo a 50~m},
+            yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=1},
+            legend style={at={(0.97,0.03)},anchor=south east}, legend columns=2, legend cell align=left]
+          \addlegendimage{usmTexto, thick}\addlegendentry{FLoRa}
+          \addlegendimage{usmTexto, thick, dashed}\addlegendentry{FAST-LoRa}
+          \foreach \tp/\c in {2/usmAzul!60!black,4/usmAzul,6/usmAzul!45,8/usmDorado,10/usmRojo}{
+            \edef\temp{\noexpand\addlegendimage{\c, line width=2pt}\noexpand\addlegendentry{\tp~dBm}}\temp}
+          \foreach \tp/\c in {2/usmAzul!60!black,4/usmAzul,6/usmAzul!45,8/usmDorado,10/usmRojo}{
+            \edef\temp{\noexpand\addplot[\c, thick, forget plot] table[x=SF, y=flora\tp] {datos/fig3c.dat};
+              \noexpand\addplot[\c, thick, dashed, forget plot] table[x=SF, y=model\tp] {datos/fig3c.dat};}
+            \temp}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \centering
+      \cifra[\linewidth]{144 / 144}{configuraciones del Exp.~1 idénticas a las de los autores}
+
+      \vspace{4mm}
+      \cifra[\linewidth]{1,9\pot{\textminus14}}{diferencia máxima en las 80 redes del Exp.~2}
+
+      \vspace{4mm}
+      \cifra[\linewidth]{64 / 64}{valores de las Tablas 6 y 7 (MAE y SDE) iguales}
+    \end{column}
+  \end{columns}
+  \guion{1:30}{%
+    La primera promesa: la Fig. 3c. Es un nodo y un gateway a 50 metros; cada color es una potencia, la
+    línea continua es FLoRa y la segmentada FAST-LoRa. Con menos potencia la curva se corre a la derecha,
+    porque hace falta un SF más alto para llegar.
+    \parrafo
+    No pongo la del artículo al lado porque sería la misma. Las 144 configuraciones del Exp. 1 salen
+    idénticas a las de los autores, y en las 80 redes del Exp. 2 la mayor diferencia es de diez a la menos
+    catorce, puro redondeo.
+    \parrafo
+    Eso confirma que el entorno es el mismo, y muestra un límite: repetir el código tal cual solo devuelve
+    sus números. El aporte está en lo que se cambia.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Los cabos sueltos del avance, ahora medidos}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.02}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.3cm} >{\raggedright\arraybackslash}p{5.5cm}@{}}
+    \toprule
+    Diferencia & Efecto en el MAE de la PDR del Exp.~2 \\ \midrule
+    \textcolor{gris}{Modelo sin cambios} & \textcolor{gris}{0,940$\times10^{-2}$} \\ \midrule
+    \multicolumn{2}{@{}l}{\color{usmAzul}\itshape Cabos sueltos del artículo (avance)} \\
+    Tamaño del paquete no informado: el código lo pide en bits & ejemplo publicado con 10 bits: EE 5 veces menor \\
+    Dos promedios de la EE, 0,040 y 0,038 & los dos son correctos: por nodo y por tabla \\
+    Aceleración de $10^4$ y no de $10^3$ & confirmado (Fig.~6, más adelante) \\
+    Ec.~(11) de [1] con $2\sigma$ en vez de $\sqrt{2}\,\sigma$ & 0,911 ($-3$~\%) \\
+    \multicolumn{2}{@{}l}{\color{usmAzul}\itshape Diferencias del código con FLoRa (avance)} \\
+    Umbral de captura con igual SF: 6~dB contra 1~dB & \textcolor{usmAzul}{\textbf{0,847 ($-10$~\%)}} \\
+    Matriz de umbrales indexada al revés & 0,892 ($-5$~\%) \\
+    Tiempo en el aire y potencia de FLoRa & 1,154 ($+23$~\%); la EE baja a la mitad \\
+    ADR del código que falla al ejecutarse & no probado (fuera del alcance) \\
+    \multicolumn{2}{@{}l}{\color{usmAzul}\itshape Encontradas después} \\
+    Preámbulo libre: 5 símbolos contra 6 & 0,949 ($+1$~\%) \\
+    Copia de FLoRa con 2 cambios sin documentar & no medido \\ \midrule
+    Todo como en FLoRa & 0,851 ($-9$~\%) \\
+    \bottomrule
+  \end{tabular}
+  \guion{1:45}{%
+    En el avance mostré cuatro cabos sueltos del artículo y cuatro diferencias del código. Esta tabla dice
+    cuánto mueve cada uno el error de la PDR del Exp. 2, que parte en 0,940.
+    \parrafo
+    Las diferencias de interferencia pesan poco. La que más pesa es el umbral de captura: con el de FLoRa el
+    error baja un 10 por ciento. La matriz al revés y la ecuación 11 lo bajan un 5 y un 3. Pesan poco porque,
+    con un paquete cada mil segundos, dos nodos se traslapan menos del 0,2 por ciento del tiempo.
+    \parrafo
+    La fila que sube es la del tiempo en el aire y la potencia de FLoRa: empeora la PDR y mejora la EE. Las
+    dos cosas se explican en un momento.
+    \parrafo
+    Dos cabos del avance se confirmaron sin cambiar nada: los dos promedios son correctos, solo miden cosas
+    distintas, y la aceleración sí es de diez mil. El ADR quedó fuera del alcance.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{La Tabla 6 prometida: con cinco corridas, el error cae al piso de ruido}
+  \prometido{2}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{7pt}
+  \begin{tabular}{@{}r cccc@{\hspace{22pt}}cccc@{}}
+    \toprule
+    & \multicolumn{4}{c}{1 corrida (artículo y réplica)} & \multicolumn{4}{c}{5 corridas} \\
+    \cmidrule(lr){2-5}\cmidrule(l){6-9}
+    Nodos \textbackslash\ GW & 1 & 2 & 3 & 4 & 1 & 2 & 3 & 4 \\ \midrule
+    \filas{datos/tabla6.tex}
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1mm}
+  {\scriptsize\color{gris} MAE de la PDR ($\times10^{-2}$). Piso de ruido con 5 corridas: 0,29 a 0,40 en todas las celdas.\par}
+
+  \vspace{4mm}
+  \cifra[3.9cm]{88~\%}{del MAE del artículo aparece aunque el modelo sea exacto (una corrida)}\hfill
+  \cifra[3.9cm]{4 a 6~\%}{de los nodos con $|z|>2$ en redes de 10 a 100 nodos (azar: 4,6~\%)}\hfill
+  \cifra[3.9cm]{22~\%}{de los nodos con $|z|>2$ en redes de 500 nodos}
+  \guion{1:45}{%
+    La segunda promesa: la Tabla 6. A la izquierda está tal como la mostré en el avance; mi réplica da
+    exactamente esos números. En el avance destaqué el 1,044 de la red más grande. El máximo real es 1,067,
+    en una red de solo 10 nodos, y eso ya hace sospechar del azar.
+    \parrafo
+    A la derecha está la misma tabla contra el promedio de cinco corridas. En las redes de 10 a 100 nodos las
+    celdas bajan a entre 0,29 y 0,42, que es el piso de ruido de cada una. Con una sola corrida, el 88 por
+    ciento del error del artículo aparecería aunque el modelo fuera perfecto, y nodo a nodo solo queda fuera
+    lo que se espera del azar.
+    \parrafo
+    Hasta 100 nodos, FAST-LoRa es tan exacto como FLoRa permite medir. La fila de 500 nodos es distinta: baja
+    solo a unos 0,6, con un piso de 0,37, y el 22 por ciento de los nodos queda fuera. Eso ya no es ruido.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Con 500 nodos queda un sesgo que ninguna corrección elimina}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[lamina, xbar, scale only axis, width=\dimexpr\linewidth-4.3cm\relax, height=4.3cm, bar width=10pt,
+            xmin=-0.25, xmax=1.25, ymin=0.4, ymax=5.6, ytick={1,2,3,4,5}, ymajorgrids=false,
+            yticklabels={Todo como en FLoRa, Solo tiempo en el aire y potencia de FLoRa,
+              Todas las correcciones de interferencia, Umbral de 1~dB con igual SF, Modelo sin cambios},
+            yticklabel style={text width=3.3cm, align=right, font=\scriptsize},
+            xlabel={Sesgo de la PDR, FLoRa $-$ modelo ($\times10^{-2}$)},
+            xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=1},
+            point meta=x, visualization depends on={\thisrow{z}\as\zval},
+            nodes near coords={\pgfmathprintnumber[showpos,fixed,fixed zerofill,precision=2,assume math mode=true]{\pgfplotspointmeta}%
+              \enspace{\color{gris}\pgfmathprintnumber[fixed,precision=0,assume math mode=true]{\zval}\,\%}},
+            nodes near coords style={font=\scriptsize, anchor=west, text=usmTexto}]
+          \addplot[fill=usmAzul, draw=none] table[x=sesgo, y=y] {datos/sesgo500.dat};
+          \draw[usmTexto, line width=0.6pt] (axis cs:0,0.4) -- (axis cs:0,5.6);
+        \end{axis}
+      \end{tikzpicture}
+
+      {\scriptsize\color{gris} En gris, el porcentaje de nodos con $|z|>2$ (azar: 4,6~\%).}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{block}{La comparación justa}
+        Con todo igual que en FLoRa, el modelo subestima la PDR en $0{,}18\times10^{-2}$ y el 11~\% de los nodos
+        queda con $|z|>2$.
+      \end{block}
+      \begin{block}{El $-0{,}03$ es una compensación}
+        Un paquete más largo choca más: el tiempo en el aire de FLoRa, solo, sube el sesgo a +0,85.
+      \end{block}
+      {\footnotesize La causa sigue abierta.\par}
+    \end{column}
+  \end{columns}
+  \guion{1:30}{%
+    En las redes de 500 nodos FLoRa entrega más paquetes de los que predice el modelo, siempre en la misma
+    dirección: FAST-LoRa sobrestima las pérdidas por choque.
+    \parrafo
+    Las barras prueban las correcciones de la tabla de cabos sueltos. El umbral de 1 dB lo baja a 0,15, y
+    con las cuatro correcciones de interferencia el sesgo casi desaparece. Pero eso engaña: en el modelo un
+    paquete más largo choca más, y el de FLoRa es más largo. Con solo ese cambio el sesgo sube a 0,85.
+    \parrafo
+    La comparación justa es la de abajo, con todo igual que en FLoRa: queda un sesgo de 0,18 y el 11 por
+    ciento de los nodos fuera, más del doble de lo esperable. No encontré la causa. Mis candidatos son el
+    supuesto de que los nodos transmiten de forma independiente y algún detalle del receptor de FLoRa.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Dos parámetros explican el error de la EE}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[lamina, ybar=2pt, width=\linewidth, height=5.4cm, bar width=13pt,
+            ymin=0, ymax=0.048, xmin=0.5, xmax=3.5, xtick={1,2,3}, xmajorgrids=false,
+            xticklabels={Modelo sin cambios, Tiempo en el aire y potencia de FLoRa, Todo como en FLoRa},
+            xticklabel style={text width=1.9cm, align=center, font=\scriptsize},
+            ylabel={MAE de la EE (bits/mJ)}, scaled y ticks=false,
+            yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+            nodes near coords, nodes near coords style={font=\tiny,
+              /pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/precision=3,
+              /pgf/number format/assume math mode=true},
+            legend style={at={(0.5,1.03)},anchor=south}, legend columns=2, legend cell align=left, area legend]
+          \addplot[fill=usmAzul!35, draw=none] table[x=x, y=r1] {datos/ee.dat};
+          \addlegendentry{1 corrida de FLoRa}
+          \addplot[fill=usmAzul, draw=none] table[x=x, y=r5] {datos/ee.dat};
+          \addlegendentry{5 corridas}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Tiempo en el aire}
+        FLoRa fija el paquete en 20~B, cuenta dos veces 8 símbolos y trunca una división: su paquete dura un
+        45~\% más en SF7.
+      \end{block}
+      \begin{block}{Potencia al transmitir}
+        206~mW en FLoRa contra 304~mW en el modelo~[5], a 14~dBm.
+      \end{block}
+      {\footnotesize Con esas dos razones, la EE del modelo reproduce las 144 EE de FLoRa del Exp.~1.\par}
+    \end{column}
+  \end{columns}
+  \guion{1:15}{%
+    La eficiencia energética tiene otra historia. En el informe de avance quedó abierto un sesgo de la EE que
+    cambiaba con el SF. Sale de dos parámetros: FLoRa calcula el tiempo en el aire con tres errores, que
+    alargan el paquete un 45 por ciento en SF7, y usa 206 milivatios al transmitir donde el modelo usa 304.
+    \parrafo
+    Con esas dos razones, la EE del modelo da las 144 de FLoRa del Exp. 1 hasta el redondeo. En el Exp. 2,
+    poner esos valores en el modelo baja el error de 0,040 a 0,020, y con cinco corridas a 0,009. El error de
+    la EE que reporta el artículo es casi todo una diferencia de parámetros entre las dos herramientas.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{La Fig.~6 prometida: FAST-LoRa es unas 10\textsuperscript{4} veces más rápido, no 10\textsuperscript{3}}
+  \prometido{3}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[lamina, width=\linewidth, height=5.4cm, symbolic x coords={10,20,50,100,200}, xtick=data,
+            enlarge x limits=0.13, ymode=log, ymin=1e-4, ymax=3e3, log origin=infty,
+            ytick={1e-4,1e-3,1e-2,1e-1,1,1e1,1e2,1e3}, ylabel={Tiempo de simulación (s)},
+            xlabel={Número de nodos}, ybar=0pt, bar width=4.4pt, xmajorgrids=false, area legend,
+            error bars/error bar style={usmTexto, line width=0.4pt},
+            error bars/error mark options={rotate=90, mark size=1.2pt, usmTexto},
+            legend style={at={(0.5,1.03)},anchor=south}, legend columns=2, legend cell align=left]
+          \addplot[fill=usmDorado, draw=usmDorado, error bars/.cd, y dir=both, y explicit]
+            table[x=N, y=flora_art, y error=flora_art_std] {../Figuras/datos/fig6.dat};
+          \addlegendentry{FLoRa, artículo}
+          \addplot[fill=usmAzul, draw=usmAzul, error bars/.cd, y dir=both, y explicit]
+            table[x=N, y=flora_rep, y error=flora_rep_std] {../Figuras/datos/fig6.dat};
+          \addlegendentry{FLoRa, réplica}
+          \addplot[pattern={Lines[angle=45,distance=2.2pt,line width=0.4pt]}, pattern color=usmDorado, draw=usmDorado,
+            error bars/.cd, y dir=both, y explicit]
+            table[x=N, y=fast_art, y error=fast_art_std] {../Figuras/datos/fig6.dat};
+          \addlegendentry{FAST-LoRa, artículo}
+          \addplot[pattern={Lines[angle=45,distance=2.2pt,line width=0.4pt]}, pattern color=usmAzul, draw=usmAzul,
+            error bars/.cd, y dir=both, y explicit]
+            table[x=N, y=fast_rep, y error=fast_rep_std] {../Figuras/datos/fig6.dat};
+          \addlegendentry{FAST-LoRa, réplica}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \vspace{4mm}
+      \begin{tikzpicture}
+        \begin{axis}[lamina, width=\linewidth, height=4.4cm, symbolic x coords={10,20,50,100,200}, xtick=data,
+            enlarge x limits=0.1, ymin=0, ymax=6e4, ytick={0,1e4,2e4,3e4,4e4,5e4,6e4},
+            scaled y ticks=base 10:-4, ytick scale label code/.code={},
+            ylabel={Aceleración ($\times10^{4}$)}, xlabel={Número de nodos},
+            legend style={at={(0.97,0.03)},anchor=south east}, legend cell align=left]
+          \addplot[usmDorado, thick, mark=square*, mark size=1.6pt] table[x=N, y=acel_art] {../Figuras/datos/fig6.dat};
+          \addlegendentry{artículo}
+          \addplot[usmAzul, thick, mark=*, mark size=1.6pt] table[x=N, y=acel_rep] {../Figuras/datos/fig6.dat};
+          \addlegendentry{réplica}
+          \draw[usmRojo, dashed] (rel axis cs:0,0.0167) -- (rel axis cs:1,0.0167)
+            node[pos=0.03, above, anchor=south west, font=\scriptsize, usmRojo] {$10^3$, según el texto};
+        \end{axis}
+      \end{tikzpicture}
+
+      \vspace{1mm}
+      {\footnotesize Valores del artículo leídos de los vectores de su Fig.~6. Este equipo (i5-1135G7) es más
+        rápido que el de los autores (i5-8265U) en ambas herramientas.\par}
+    \end{column}
+  \end{columns}
+  \guion{1:15}{%
+    La tercera promesa: los tiempos de la Fig. 6. Los valores del artículo los saqué de los vectores de su
+    PDF, así que no son una estimación a ojo. En mi equipo FLoRa tarda de 3,6 a 107 segundos y el modelo de
+    0,24 a 3,6 milisegundos; los dos son más rápidos que en el artículo porque el procesador es más nuevo.
+    \parrafo
+    Lo que importa es la razón, a la derecha. Con mis tiempos FAST-LoRa es entre quince mil y treinta y tres
+    mil veces más rápido, y con los del propio artículo, entre veinticinco mil y cincuenta y un mil. El texto
+    del artículo dice hasta mil, la línea roja: se queda corto en un orden de magnitud, en su contra.}
+\end{frame}
+
+% =====================================================================
+\section{Conclusiones}
+\begin{frame}{¿Cuándo creerle a un simulador de 8 ms?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Los números del artículo son correctos: se reproducen de forma exacta.
+        \item Casi todo su error de PDR es azar de FLoRa. Hasta 100 nodos, el modelo es tan exacto como FLoRa
+          permite medir.
+        \item Con 500 nodos subestima la PDR en 0,2 a 0,5$\times10^{-2}$, justo donde la interferencia pesa.
+        \item El error de la EE es una diferencia de parámetros entre las dos herramientas.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Trabajo futuro}
+        La causa del sesgo con 500 nodos, choque por choque.\\[3pt]
+        FLoRa oficial y ADR encendido: la extensión del avance que no alcancé.\\[3pt]
+        Contraste con mediciones en hardware.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \centering
+  {\small\color{gris}En el avance: «creerle lo suficiente para usarlo, dudar lo suficiente para verificarlo».\par}
+  \vspace{2mm}
+  \pregunta{Antes de creerle a un MAE, compárenlo con el ruido de la referencia}
+
+  \vspace{2mm}
+  {\scriptsize\color{gris}Código, datos e informe: \url{https://github.com/KnDokusei/fastlora-replica}}
+  \vspace{2mm}
+  \guion{1:30}{%
+    Vuelvo a la pregunta del avance: ¿cuándo creerle a un simulador de ocho milisegundos?
+    \parrafo
+    Los números del artículo son correctos, pero casi todo el error que reportan es azar de FLoRa. Hasta 100
+    nodos, FAST-LoRa es tan exacto como FLoRa permite medir. Con 500 nodos subestima la PDR, justo donde la
+    interferencia pesa, y en la EE la diferencia es de parámetros.
+    \parrafo
+    Quedan tres trabajos: encontrar la causa de ese sesgo comparando choque por choque, repetir con el FLoRa
+    oficial y con el ADR encendido, que era la extensión del avance y no alcancé, y contrastar ambos con
+    mediciones reales.
+    \parrafo
+    Cerré el avance diciendo que había que creerle lo suficiente para usarlo y dudar lo suficiente para
+    verificarlo. Hoy lo puedo decir de forma concreta: antes de creerle a un error medio, compárenlo con el
+    ruido de la referencia. El código, los datos y el informe están en el repositorio. Quedo atento a sus
+    preguntas.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Referencias}
+  \label{final}
+  \scriptsize
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item[{[1]}] L.~Acosta-García et al., ``FAST-LoRa: An efficient simulation framework for evaluating LoRaWAN
+      networks and transmission parameter strategies'', \emph{IEEE Access}, vol.~14, pp.~33518--33533, 2026.
+    \item[{[2]}] M.~Slabicki, G.~Premsankar y M.~Di~Francesco, ``Adaptive configuration of LoRa networks for dense IoT
+      deployments'', en \emph{Proc. IEEE/IFIP NOMS}, 2018.
+    \item[{[3]}] M.~C.~Bor, U.~Roedig, T.~Voigt y J.~M.~Alonso, ``Do LoRa low-power wide-area networks scale?'', en
+      \emph{Proc. ACM MSWiM}, 2016, pp.~59--67.
+    \item[{[4]}] D.~Croce, M.~Gucciardo, S.~Mangione, G.~Santaromita e I.~Tinnirello, ``Impact of LoRa imperfect
+      orthogonality: Analysis of link-level performance'', \emph{IEEE Commun. Lett.}, vol.~22, no.~4, pp.~796--799, 2018.
+    \item[{[5]}] J.~C.~Liando, A.~Gamage, A.~W.~Tengourtius y M.~Li, ``Known and unknown facts of LoRa: Experiences from
+      a large-scale measurement study'', \emph{ACM Trans. Sensor Netw.}, vol.~15, no.~2, 2019.
+  \end{itemize}
+  \guion{0:10}{%
+    Las referencias quedan en esta lámina; cada cita de las anteriores lleva su número.}
+\end{frame}
+
+% =====================================================================
+% RESPALDO: no se presenta, sirve para las preguntas
+% =====================================================================
+\appendix
+\section*{Respaldo}
+\begin{frame}{Respaldo · El MAE de la PDR contra el número de corridas promediadas}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[lamina, width=0.7\textwidth, height=5.6cm, xlabel={Corridas de FLoRa promediadas, $R$},
+        ylabel={MAE de la PDR ($\times10^{-2}$)}, xmin=0.8, xmax=5.2, xtick={1,2,3,4,5},
+        ymin=0.2, ymax=1.05, ytick={0.2,0.4,0.6,0.8,1.0},
+        yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=1},
+        legend style={at={(1.03,0.5)},anchor=west}, legend cell align=left]
+      \addplot[name path=sup, draw=none, forget plot] table[x=R, y=piso_max] {../Informe-final/datos/mae_r.dat};
+      \addplot[name path=inf, draw=none, forget plot] table[x=R, y=piso_min] {../Informe-final/datos/mae_r.dat};
+      \addplot[gris!30] fill between[of=sup and inf];
+      \addlegendentry{Piso de ruido}
+      \addplot[gris, thick, mark=o, mark size=1.8pt] table[x=R, y=mae10] {../Informe-final/datos/mae_r.dat};
+      \addlegendentry{10 nodos}
+      \addplot[usmTexto, thick, mark=square, mark size=1.6pt] table[x=R, y=mae50] {../Informe-final/datos/mae_r.dat};
+      \addlegendentry{50 nodos}
+      \addplot[usmAzul, thick, mark=triangle, mark size=2pt] table[x=R, y=mae100] {../Informe-final/datos/mae_r.dat};
+      \addlegendentry{100 nodos}
+      \addplot[usmRojo, very thick, mark=*, mark size=1.8pt] table[x=R, y=mae500] {../Informe-final/datos/mae_r.dat};
+      \addlegendentry{500 nodos}
+    \end{axis}
+  \end{tikzpicture}
+  \nota{Promedio sobre 1 a 4 gateways en las 80 redes del Exp.~2. Hasta 100 nodos el MAE baja junto con el piso;
+    con 500 se estanca en 0,64.}
+\end{frame}
+
+\begin{frame}{Respaldo · Las diferencias en detalle, con su efecto en el Exp.~2}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{3.3cm} c c@{}}
+    \toprule
+    & & & \multicolumn{2}{c}{MAE, Exp.~2} \\ \cmidrule(l){4-5}
+    Diferencia & FAST-LoRa (código validado) & FLoRa & PDR\,{\tiny($\times10^{-2}$)} & EE\,{\tiny(bits/mJ)} \\ \midrule
+    Modelo sin cambios & & & 0,940 & 0,0399 \\ \midrule
+    Tiempo en el aire & 41 y 991~ms (SF7 y SF12) & 60 y 1417~ms & \multirow{2}{*}{1,154} & \multirow{2}{*}{0,0202} \\
+    Potencia al transmitir & 304~mW a 14~dBm~[5] & 206~mW a 14~dBm & & \\
+    Umbral de captura, igual SF & 6~dB & 1~dB & 0,847 & 0,0387 \\
+    Matriz $\omega$ entre SF & al revés de la Tabla 3 de [1] & como la Tabla 3 & 0,892 & 0,0396 \\
+    Ec.~(11) de [1] & desviación $2\sigma$ & equivale a $\sqrt{2}\,\sigma$ & 0,911 & 0,0396 \\
+    Cabecera del paquete & explícita (el artículo: implícita) & explícita & 0,917 & 0,0421 \\
+    Preámbulo que queda libre & 5 símbolos & 6 símbolos & 0,949 & 0,0400 \\
+    Unidad del tamaño $L$ & bits; el ejemplo publicado usa 10 & no lo usa & \multicolumn{2}{c}{EE 5 veces menor} \\
+    Copia de FLoRa & & 2 cambios sin documentar & \multicolumn{2}{c}{no medido} \\ \midrule
+    Todas como en FLoRa & & & 0,851 & 0,0184 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\end{document}

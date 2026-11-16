@@ -41,6 +41,7 @@ Todo se corre desde la raíz del repositorio. Los resultados quedan en `results/
 | Tablas 6 y 7 y criterio de éxito | `.venv/bin/python scripts/juntar.py results/exp2` | segundos |
 | Exp. 3: tiempos con la grilla de la Fig. 6, en serie | `scripts/sim.sh python scripts/exp3.py` | ~1 h |
 | Informe final (6 páginas, IEEE) | `.venv/bin/python Informe-final/generar_datos.py` y luego `latexmk -pdf informe_final.tex` en `Informe-final/` (usa `Figuras/fig6.pdf`) | segundos |
+| Presentación final (20 min, beamer) | `.venv/bin/python Presentacion-final/generar_datos.py` y luego, en `Presentacion-final/`, `latexmk -pdf presentacion_final.tex` y `latexmk -pdf guion_final.tex` (guion con tiempos; las notas van a pdfpc). Los logos no se publican: sin `Presentacion-final/figuras/logo-usm.jpg` y `logo-electronica.jpg` compila sin ellos | segundos |
 | Figura de la Fig. 6: artículo contra réplica | `.venv/bin/python scripts/fig6.py` y luego `latexmk -pdf fig6.tex` en `Figuras/` | segundos |
 | Variantes del modelo, una por discrepancia | `scripts/sim.sh python scripts/variantes.py` | 15 s |
 | Semillas extra de FLoRa (ruido de muestreo) | `scripts/semillas.sh` y luego `.venv/bin/python scripts/analizar_semillas.py` | ~1 h |

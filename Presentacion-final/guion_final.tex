@@ -1,0 +1,104 @@
+% Guion de la presentación final (IPD-438), para ensayar o imprimir.
+% El texto no se escribe aquí: sale de los \guion{...} de presentacion_final.tex, que al compilarse
+% escribe presentacion_final.gui. Compilar en este orden:
+%     latexmk -pdf presentacion_final.tex
+%     latexmk -pdf guion_final.tex
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{parskip}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{usmAzul}{RGB}{2,98,148}
+\definecolor{gris}{RGB}{108,113,120}
+\pagestyle{plain}
+
+\newcommand{\presentacion}{presentacion_final}
+\newcommand{\archivo}[1]{\texttt{\detokenize{#1}}}
+\protected\def\parrafo{\par\smallskip}  % minipage deja \parskip en cero
+
+% \diapositiva{pagina}{numero}{tiempo}{termina en}{texto}, una por línea en el .gui
+\newcommand{\diapositiva}[5]{%
+  \par\noindent
+  \begin{minipage}[t]{5.6cm}\vspace{0pt}
+    \fbox{\includegraphics[page=#1,width=\dimexpr\linewidth-2\fboxsep-2\fboxrule]{\presentacion.pdf}}\par
+    \smallskip
+    {\small\color{usmAzul}\bfseries Diapositiva #2}\par
+    {\small\color{gris} #3\enspace\textperiodcentered\enspace termina en #4}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{\dimexpr\linewidth-6.1cm\relax}\vspace{0pt}
+    \raggedright #5
+  \end{minipage}\par
+  \medskip{\color{gris!40}\hrule}\medskip}
+
+% Primera pasada: solo para saber la duración total (el "termina en" de la última)
+\newcommand{\duracion}{}
+\begingroup
+  \renewcommand{\diapositiva}[5]{\gdef\duracion{#4}}
+  \InputIfFileExists{\presentacion.gui}{}{}
+\endgroup
+
+\begin{document}
+
+{\Large\bfseries\color{usmAzul} Guion de la presentación final}\par
+\smallskip
+¿Calcular en vez de simular? Replicación independiente de la validación de FAST-LoRa\enspace\textperiodcentered\enspace
+IPD-438\enspace\textperiodcentered\enspace Matias Perez Nieto\par
+\smallskip
+{\color{gris} Duración prevista: \duracion{} de un máximo de 20 minutos.}
+
+\medskip
+Cada bloque es lo que se dice en la diapositiva, con su tiempo y el minuto de la exposición en que
+debería terminar. El texto no repite lo que la diapositiva ya muestra: lo completa. La única frase que se
+repite a propósito es la idea central, que aparece en las diapositivas 4, 8 y 12.
+
+Continuidad con el avance del 27 de octubre: la diapositiva 2 retoma su pregunta y su reloj; la 3 resume
+en una sola lámina lo que el avance explicó en cinco; las etiquetas amarillas marcan las tres cosas que el
+avance prometió mostrar (Fig.~3c, Tabla~6 y Fig.~6); la 7 mide los cabos sueltos que el avance presentó, y
+la 12 cierra con su frase final, ahora con una respuesta concreta.
+
+El mismo texto va como nota dentro de \archivo{presentacion_final.pdf}, que parte con ese tiempo, por
+ejemplo «[1:30, hasta 1:50]». Con pdfpc se ve en la pantalla del presentador:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Con el proyector conectado: \archivo{pdfpc presentacion_final.pdf}. El notebook muestra la
+        diapositiva actual, la siguiente, el temporizador de 20 minutos y la nota. Si las pantallas
+        quedan al revés, agregar \texttt{-s}.
+  \item Para ensayar en una sola pantalla: \archivo{pdfpc -w both presentacion_final.pdf}.
+  \item Para que todas las notas quepan sin desplazarse (letra de 20~pt), usar la configuración de esta carpeta:
+        \archivo{mkdir -p ~/.config/pdfpc && cp pdfpcrc ~/.config/pdfpc/}. Con la de pdfpc por defecto, las
+        notas más largas piden desplazarse. Tras editar un guion, revisarlo con
+        \archivo{python3 revisar_notas.py}.
+  \item Las teclas \texttt{+} y \texttt{-} cambian el tamaño de la letra de la nota. El temporizador parte
+        al avanzar desde la portada; \texttt{p} lo pausa y \texttt{Ctrl+T} lo reinicia.
+  \item Las dos diapositivas de respaldo van después de las referencias y no cuentan en el tiempo: sirven
+        para las preguntas.
+\end{itemize}
+
+\medskip{\color{gris!40}\hrule}\medskip
+
+\InputIfFileExists{\presentacion.gui}{}{%
+  \textbf{Falta \archivo{presentacion_final.gui}: compilar primero \archivo{presentacion_final.tex}.}}
+
+\section*{Preguntas probables}
+\begin{description}\setlength{\itemsep}{3pt}
+\item[¿Por qué cinco corridas y no más?] Con cinco el piso baja a 0,37$\times10^{-2}$, menos de la mitad que con
+  una, y ya separa los tamaños: hasta 100 nodos el MAE coincide con el piso y con 500 no. Más corridas
+  afinarían el sesgo de 500 nodos, pero no cambiarían la conclusión. Respaldo~1.
+\item[¿El error con 500 nodos importa en la práctica?] Es pequeño: 0,2 a 0,5 centésimas de PDR. Importa porque
+  es sistemático y aparece justo donde la interferencia pesa, que es donde más se usaría el modelo.
+\item[¿Por qué no se hizo el ADR?] El código del ADR de los autores falla al ejecutarse y diagnosticarlo quedaba
+  fuera del alcance; además el artículo validó con el ADR apagado. Queda como trabajo futuro.
+\item[¿Qué tiempo en el aire es el correcto?] El del modelo sigue la fórmula de LoRa (ec.~1 a 5 de [1]); el de
+  FLoRa fija 20~B, cuenta dos veces 8 símbolos y trunca una división. Respaldo~2.
+\item[¿Los resultados valen para otra red?] Valen para el modelo de propagación de Bor et al.~[3]. En otro
+  entorno cambian los parámetros, como mostró Lima et al. en la Amazonía.
+\item[¿Dónde está todo?] En \archivo{github.com/KnDokusei/fastlora-replica}: código, datos derivados, informe y
+  esta presentación.
+\end{description}
+
+\end{document}

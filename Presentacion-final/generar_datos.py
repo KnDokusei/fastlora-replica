@@ -37,18 +37,42 @@ fig3c = pd.concat({f"{h}{tp}": e1[e1.TP == tp].set_index("SF")[f"{h}_pdr"]
                    for tp in sorted(e1.TP.unique()) for h in ("flora", "model")}, axis=1)
 fig3c.to_csv(SALIDA / "fig3c.dat", sep=" ", float_format="%.4f")
 
-# Tabla 6 de [1] con 1 corrida de FLoRa (la de los autores) y con 5, y el piso de ruido con 5 (×10⁻²)
+# Tabla 6 de [1] con 1 corrida de FLoRa (la de los autores) y con 5, y el piso de ruido con 5.
+# MAE de la PDR en puntos porcentuales (×10⁻² de la fracción). Cada celda lleva un fondo rojo más intenso
+# cuanto mayor es el error, para leerla como mapa de color (\cellcolor, beamer con xcolor=table).
 r = pd.read_csv(SEM / "analisis_por_semillas.csv")
 celdas = {k: (r[r.R == R].pivot(index="NUM_END_DEVICES", columns="NUM_GATEWAYS", values=c) * 100)
           for k, R, c in [(1, 1, "MAE_PDR"), (5, 5, "MAE_PDR"), ("piso", 5, "PISO_PDR")]}
-coma = lambda x: f"{x:.3f}".replace(".", ",")
+coma = lambda x: f"{x:.2f}".replace(".", ",")
+celda = lambda v: f"\\cellcolor{{usmRojo!{round(min(60, max(0, 65 * (v - 0.28) / 0.79)))}}}{coma(v)}"
 with open(SALIDA / "tabla6.tex", "w") as f:
     f.write("% Generado por generar_datos.py: nodos & MAE con 1 corrida (GW 1-4) & MAE con 5 corridas (GW 1-4)\n")
     for n in celdas[1].index:
-        # \destacar marca la celda que destacó el avance (500 nodos, 4 GW) y la fila de 500 nodos con 5 corridas
-        uno = " & ".join(f"\\destacar{{{coma(v)}}}" if (n, g) == (500, 4) else coma(v)
-                         for g, v in celdas[1].loc[n].items())
-        cinco = " & ".join(f"\\destacar{{{coma(v)}}}" if n == 500 else coma(v) for v in celdas[5].loc[n])
+        uno = " & ".join(celda(v) for v in celdas[1].loc[n])
+        cinco = " & ".join(celda(v) for v in celdas[5].loc[n])
         f.write(f"{n} & {uno} & {cinco} \\\\\n")
 print((SALIDA / "tabla6.tex").read_text())
 print("Piso con 5 corridas:\n", celdas["piso"].round(3))
+
+# Una de las 80 redes (500 nodos, 4 gateways) para el mapa de lo que se simuló: posición y SF de cada nodo
+f2 = pd.read_csv(RAIZ / "results/exp2/model_verification_full.csv", index_col=0)
+red = f2[(f2.NUM_END_DEVICES == 500) & (f2.NUM_GATEWAYS == 4)]
+red = red[red.RUN_NO == red.RUN_NO.min()]
+red[red.END_DEVICE.notna()].assign(SF=lambda d: d.SF.astype(int))[["POS_X", "POS_Y", "SF"]].to_csv(
+    SALIDA / "red500.dat", sep=" ", index=False)
+red[red.GATEWAY.notna()][["POS_X", "POS_Y"]].to_csv(SALIDA / "gw500.dat", sep=" ", index=False)
+
+# Efecto de cada diferencia en el error medio de la PDR de las 80 redes (1 corrida, puntos porcentuales).
+# Cada fila va de la base al valor con la corrección: ep/em son los tramos hacia la derecha o la izquierda
+# de la base (barras de error de pgfplots) y "sube" separa las que empeoran. Orden de abajo hacia arriba,
+# el mismo de las etiquetas del gráfico.
+VARIANTES_PDR = ["como_flora", "toa_potencia_flora", "preambulo_6", "ec11_raiz2", "omega_fila_victima", "mismo_sf_1dB"]
+v2 = pd.read_csv(RAIZ / "results/variantes/exp2_resumen.csv").set_index("VARIANTE").MAE_PDR * 100
+base = v2["base"]
+filas = pd.DataFrame({"y": range(1, len(VARIANTES_PDR) + 1), "mae": v2[VARIANTES_PDR].values}, index=VARIANTES_PDR)
+filas["ep"] = (base - filas.mae).clip(lower=0)
+filas["em"] = (filas.mae - base).clip(lower=0)
+filas["sube"] = (filas.mae > base).astype(int)
+filas["cambio"] = (filas.mae / base - 1) * 100
+filas.to_csv(SALIDA / "variantes.dat", sep=" ", float_format="%.4f", index_label="variante")
+print(f"base {base:.4f}\n", (SALIDA / "variantes.dat").read_text())

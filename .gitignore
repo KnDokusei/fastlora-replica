@@ -46,3 +46,6 @@ results/**
 # Logos de la USM y de Electrónica: no se publican, tampoco dentro de los PDF compilados
 Presentacion-final/figuras/
 Presentacion-final/*.pdf
+
+# Estado que guarda pdfpc al abrir la presentación
+Presentacion-final/*.pdfpc

@@ -58,9 +58,13 @@ debería terminar. El texto no repite lo que la diapositiva ya muestra: lo compl
 repite a propósito es la idea central, que aparece en las diapositivas 4, 8 y 12.
 
 Continuidad con el avance del 27 de octubre: la diapositiva 2 retoma su pregunta y su reloj; la 3 resume
-en una sola lámina lo que el avance explicó en cinco; las etiquetas amarillas marcan las tres cosas que el
-avance prometió mostrar (Fig.~3c, Tabla~6 y Fig.~6); la 7 mide los cabos sueltos que el avance presentó, y
-la 12 cierra con su frase final, ahora con una respuesta concreta.
+en una sola lámina lo que el avance explicó en cinco; la 6, la 8 y la 11 ponen lado a lado lo que el avance
+prometió comparar (el caso de un nodo, el error en redes grandes y los tiempos), sin nombrarlos por su número
+en el artículo; la 7 mide las diferencias que el avance presentó, y la 12 cierra con su frase final, ahora
+con una respuesta concreta.
+
+Al hablar: decir siempre en qué consiste cada caso (un nodo frente a un gateway, o las 80 redes de 10 a
+500 nodos) y dar el error de la PDR en puntos porcentuales.
 
 El mismo texto va como nota dentro de \archivo{presentacion_final.pdf}, que parte con ese tiempo, por
 ejemplo «[1:30, hasta 1:50]». Con pdfpc se ve en la pantalla del presentador:
@@ -86,15 +90,18 @@ ejemplo «[1:30, hasta 1:50]». Con pdfpc se ve en la pantalla del presentador:
 
 \section*{Preguntas probables}
 \begin{description}\setlength{\itemsep}{3pt}
-\item[¿Por qué cinco corridas y no más?] Con cinco el piso baja a 0,37$\times10^{-2}$, menos de la mitad que con
-  una, y ya separa los tamaños: hasta 100 nodos el MAE coincide con el piso y con 500 no. Más corridas
-  afinarían el sesgo de 500 nodos, pero no cambiarían la conclusión. Respaldo~1.
-\item[¿El error con 500 nodos importa en la práctica?] Es pequeño: 0,2 a 0,5 centésimas de PDR. Importa porque
-  es sistemático y aparece justo donde la interferencia pesa, que es donde más se usaría el modelo.
+\item[¿Por qué cinco simulaciones y no más?] Con cinco, el piso de ruido baja a unos 0,37 puntos, menos de la
+  mitad que con una, y ya se distinguen los tamaños: hasta 100 nodos el error coincide con el piso y con 500
+  no. Más simulaciones afinarían la cifra de 500 nodos, pero no cambiarían la conclusión. Respaldo~1.
+\item[¿El error con 500 nodos importa en la práctica?] Es pequeño: 0,2 a 0,5 puntos de PDR. Importa porque va
+  siempre en la misma dirección y aparece justo donde los choques pesan, que es donde más se usaría el modelo.
 \item[¿Por qué no se hizo el ADR?] El código del ADR de los autores falla al ejecutarse y diagnosticarlo quedaba
   fuera del alcance; además el artículo validó con el ADR apagado. Queda como trabajo futuro.
-\item[¿Qué tiempo en el aire es el correcto?] El del modelo sigue la fórmula de LoRa (ec.~1 a 5 de [1]); el de
-  FLoRa fija 20~B, cuenta dos veces 8 símbolos y trunca una división. Respaldo~2.
+\item[¿Qué duración del paquete es la correcta?] La del modelo sigue la fórmula de LoRa del artículo; FLoRa
+  fija el paquete en 20~bytes, cuenta dos veces 8 símbolos y trunca una división. Respaldo~2.
+\item[¿Cómo se sabe que un nodo «se aleja más de lo que permite el azar»?] Se divide su diferencia con FLoRa por
+  la variación que tendría solo por azar con 432 paquetes por simulación. Si da más de 2, se cuenta. Con azar
+  puro eso le pasa al 4,6~\% de los nodos, uno de cada veinte.
 \item[¿Los resultados valen para otra red?] Valen para el modelo de propagación de Bor et al.~[3]. En otro
   entorno cambian los parámetros, como mostró Lima et al. en la Amazonía.
 \item[¿Dónde está todo?] En \archivo{github.com/KnDokusei/fastlora-replica}: código, datos derivados, informe y

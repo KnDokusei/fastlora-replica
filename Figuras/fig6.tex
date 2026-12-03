@@ -16,8 +16,8 @@
 \definecolor{ink}{HTML}{1F2937}
 
 \pgfplotsset{informe/.style={
-  tick label style={font=\scriptsize}, label style={font=\footnotesize},
-  legend style={font=\scriptsize,draw=none,fill=none},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  legend style={font=\footnotesize,draw=none,fill=none},
   axis lines=left, grid=major, grid style={gray!20},
   /pgf/number format/use comma}}
 
@@ -59,7 +59,7 @@
     \addplot[warm, thick, mark=square*, mark size=1.6pt] table[x=N, y=acel_art] {datos/fig6.dat};
     \addplot[accent, thick, mark=*, mark size=1.6pt] table[x=N, y=acel_rep] {datos/fig6.dat};
     \draw[muted, dashed] (rel axis cs:0,0.0167) -- (rel axis cs:1,0.0167)
-      node[pos=0.98, above, anchor=south east, font=\scriptsize, muted] {$10^{3}$ (declarado en [1])};
+      node[pos=0.98, above, anchor=south east, font=\footnotesize, muted] {$10^{3}$ (declarado en [1])};
 \end{groupplot}
 \end{tikzpicture}
 \end{document}

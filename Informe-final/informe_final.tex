@@ -17,6 +17,8 @@
 \usetikzlibrary{babel,arrows.meta,calc}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Replicación independiente de la validación de FAST-LoRa: cuánto del error es del modelo y cuánto del simulador},
+  pdfauthor={Matías Pérez Nieto}, pdfkeywords={LoRaWAN, FLoRa, FAST-LoRa, PDR, eficiencia energética}}
 
 \definecolor{accent}{HTML}{0E6F7C}
 \definecolor{warm}{HTML}{C2511A}
@@ -25,8 +27,8 @@
 
 \pgfplotsset{informe/.style={
   width=\columnwidth, height=5.2cm,
-  tick label style={font=\scriptsize}, label style={font=\footnotesize},
-  legend style={font=\scriptsize,draw=none,fill=none},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  legend style={font=\footnotesize,draw=none,fill=none},
   axis lines=left, grid=major, grid style={gray!20},
   /pgf/number format/use comma}}
 
@@ -34,10 +36,11 @@
 
 \title{Replicación independiente de la validación de FAST-LoRa: cuánto del error es del modelo y cuánto del simulador}
 
-\author{\IEEEauthorblockN{Matias Perez Nieto}
+\author{\IEEEauthorblockN{Matías Pérez Nieto}
 \IEEEauthorblockA{Departamento de Electrónica\\
 Universidad Técnica Federico Santa María\\
-Chile}}
+Chile\\
+\url{matias.perezn@usm.cl}}}
 
 \maketitle
 
@@ -53,7 +56,7 @@ LoRaWAN, FLoRa, modelo analítico, PDR, eficiencia energética, reproducibilidad
 
 Una red LoRaWAN (\emph{Long Range Wide Area Network}) conecta nodos sensores alimentados con baterías, en adelante nodos, con antenas receptoras llamadas gateways, a distancias de varios kilómetros. Los nodos transmiten cuando tienen un dato, sin coordinarse entre sí, y cada uno usa dos parámetros de radio. El factor de ensanchamiento (SF, \emph{spreading factor}) es un entero entre 7 y 12: cada paso duplica la duración del paquete y le permite llegar más lejos. La potencia de transmisión va de 2 a 16~dBm. Un SF alto ocupa más tiempo el canal y aumenta los choques con otros nodos, y una potencia alta acorta la vida de la batería. Con 6 SF y 8 potencias hay 48 combinaciones por nodo, y con 100 nodos unas $10^{168}$ configuraciones de red. Encontrar la que entrega más paquetes con el menor gasto de energía exige evaluar muchas, ya sea con una búsqueda o entrenando agentes de aprendizaje por refuerzo.
 
-La forma habitual de evaluar una configuración es un simulador de eventos discretos como FLoRa~\cite{flora}, que genera cada paquete, sortea cuánto se atenúa en el camino y revisa si choca con otro. El resultado es detallado, pero lento: simular 200 nodos durante 5 días toma más de 5~minutos~\cite{fastlora}. FAST-LoRa, propuesto por Acosta-García et al.~\cite{fastlora}, reemplaza esa simulación por fórmulas de probabilidad y entrega en milisegundos dos métricas por nodo. La primera es la razón de entrega de paquetes (PDR, \emph{Packet Delivery Ratio}), es decir, los paquetes que llegan a algún gateway divididos por los que el nodo envió: una PDR de 0,5 significa que llega la mitad. La segunda es la eficiencia energética (EE), los bits útiles entregados por cada milijoule que gasta el nodo. Los autores compararon FAST-LoRa con FLoRa y reportan un error absoluto medio (MAE, \emph{Mean Absolute Error}) de 0,94 puntos porcentuales (pp) en la PDR y de 0,040~bits/mJ en la EE, que equivale al 7,9~\% de la EE media de un nodo en sus redes. En este informe la PDR se da en porcentaje, sus errores en pp y los de la EE como porcentaje de la EE media.
+La forma habitual de evaluar una configuración es un simulador de eventos discretos, que genera cada paquete, sortea cuánto se atenúa en el camino y revisa si choca con otro. El resultado es detallado, pero lento: según las mediciones de Acosta-García et al.~\cite{fastlora}, el simulador FLoRa~\cite{flora} tarda más de 5~minutos en simular 200 nodos durante 5 días. Su propuesta, FAST-LoRa, reemplaza esa simulación por fórmulas de probabilidad y entrega en milisegundos dos métricas por nodo. La primera es la razón de entrega de paquetes (PDR, \emph{Packet Delivery Ratio}), es decir, los paquetes que llegan a algún gateway divididos por los que el nodo envió: una PDR de 0,5 significa que llega la mitad. La segunda es la eficiencia energética (EE), los bits útiles entregados por cada milijoule que gasta el nodo. Los autores compararon FAST-LoRa con FLoRa y reportan un error absoluto medio (MAE, \emph{Mean Absolute Error}) de 0,94 puntos porcentuales (pp) en la PDR y de 0,040~bits/mJ en la EE, que equivale al 7,9~\% de la EE media de un nodo en sus redes. En este informe la PDR se da en porcentaje, sus errores en pp y los de la EE como porcentaje de la EE media.
 
 Un modelo así se usa precisamente para no simular, de modo que si se equivoca en algún tipo de red, las configuraciones que se optimicen con él heredan el error sin que nadie lo note. Hasta octubre de 2026 el trabajo de Acosta-García et al. tenía cuatro citas, tres del mismo grupo, y ninguna repetía la validación. Esa validación se hizo contra una copia de FLoRa modificada por los autores, sin informar el tamaño del paquete y con una sola simulación por red. Lo último es lo más delicado, porque FLoRa también tiene azar: la PDR que mide es una proporción sobre unos 432 paquetes por nodo, y su error de muestreo es del mismo orden que el MAE reportado. Con una simulación no se puede saber qué parte de ese MAE es error del modelo.
 
@@ -126,15 +129,15 @@ FLoRa obtiene las mismas métricas contando: genera cada paquete, sortea su aten
 \end{equation}
 que es el valor esperado del módulo de una gaussiana de media cero, promediado sobre los nodos, con $p$ aproximada por la PDR de FAST-LoRa. El piso baja como $1/\sqrt{R}$; un error propio del modelo, en cambio, no baja con más corridas. Un segundo indicador es $z=(\mathrm{PDR}_{\mathrm{FLoRa}}-\mathrm{PDR}_{\mathrm{FAST}})/\sqrt{p(1-p)/(nR)}$ para cada nodo: si la diferencia fuera solo ruido, cerca del 4,6~\% de los nodos tendría $|z|>2$.
 
-\section{Método}
+\section{Problema y estrategia}
 
-\subsection{Validación original}
+\subsection{Planteamiento del problema}
 
 Acosta-García et al. validaron FAST-LoRa con tres experimentos, que aquí se repiten con la misma numeración. En el experimento~1 (Exp.~1) hay un nodo y un gateway a 20, 50 y 100~m, con los 6 SF y las 8 potencias (144 configuraciones). En el Exp.~2 hay redes de 10, 50, 100 y 500 nodos con 1 a 4 gateways, repartidos al azar en un cuadrado de 1~km de lado, con SF y potencia sorteados por nodo y cinco topologías por combinación (80 redes). FLoRa simula 5 días con $\lambda=0{,}001$ paquetes por segundo y sin el mecanismo que ajusta los parámetros de cada nodo durante la operación (ADR, \emph{Adaptive Data Rate}). El Exp.~3 cronometra ambas herramientas con 10 a 200 nodos. De ahí salen dos afirmaciones: el MAE para cada tamaño de red y número de gateways, y una aceleración de hasta tres órdenes de magnitud.
 
-La publicación no informa el tamaño del paquete ni cuántas veces se corrió FLoRa. La referencia es una copia de FLoRa con cambios que no se documentan, ningún script publicado cronometra FLoRa, y la carpeta de resultados del repositorio de experimentos~\cite{repomarltc} viene vacía aunque su descripción dice que los resultados están disponibles. Aquí se usó $L=10$~B, el valor que trae el código de los autores.
+La publicación no informa el tamaño del paquete ni cuántas veces se corrió FLoRa. La referencia es una copia de FLoRa con cambios que no se documentan, ningún script publicado cronometra FLoRa, y la carpeta de resultados del repositorio de experimentos~\cite{repomarltc} viene vacía aunque su descripción dice que los resultados están disponibles. El problema es, entonces, que el MAE publicado mezcla el error de FAST-LoRa con el azar de FLoRa, y que entre la publicación, el código y FLoRa hay diferencias cuyo efecto no se conoce. Aquí se usó $L=10$~B, el valor que trae el código de los autores.
 
-\subsection{Procedimiento}
+\subsection{Estrategia}
 
 El trabajo siguió cuatro pasos:
 \begin{enumerate}
@@ -152,7 +155,7 @@ El trabajo siguió cuatro pasos:
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}c p{3.3cm} p{4.6cm} p{4.6cm} c c@{}}
 \toprule
-\# & Diferencia & FAST-LoRa (código validado) & FLoRa & PDR (pp) & EE (\%) \\ \midrule
+\# & Diferencia & FAST-LoRa (código validado) & FLoRa & PDR (pp) & EE (\char37) \\ \midrule
   & FAST-LoRa sin cambios & & & 0,94 & 7,9 \\ \midrule
 1 & Cabecera del paquete & Explícita ($H=0$), aunque la publicación la declara implícita; la variante usa $H=1$ & Explícita & 0,92 & 8,3 \\
 2 & Tiempo en el aire & Ec.~\eqref{eq:toa}: 41,2~ms en SF7 y 991~ms en SF12 & 20~B fijos, 8 símbolos contados dos veces y una división entera que trunca: 59,6 y 1417~ms & \multirow{2}{*}{1,15} & \multirow{2}{*}{4,0} \\
@@ -165,15 +168,15 @@ El trabajo siguió cuatro pasos:
 9 & Cambios a FLoRa & Sin relación & Descarta sin aviso un paquete generado mientras transmite y no cuenta consumo en modo apagado & \multicolumn{2}{c}{No medido} \\ \midrule
   & Filas 2 a 7 corregidas & & & 0,85 & 3,6 \\
 \bottomrule
-\multicolumn{6}{@{}p{\dimexpr\textwidth-2\tabcolsep}@{}}{\scriptsize El error de la EE se da como porcentaje de la EE media de los nodos según FLoRa, 0,51~bits/mJ.}
+\multicolumn{6}{@{}p{\dimexpr\textwidth-2\tabcolsep}@{}}{\footnotesize El error de la EE se da como porcentaje de la EE media de los nodos según FLoRa, 0,51~bits/mJ.}
 \end{tabular}
 \end{table*}
 
-\subsection{Montaje experimental}
+\subsection{Arquitectura de la réplica}
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[font=\scriptsize,
+\begin{tikzpicture}[font=\footnotesize,
     caja/.style={draw=#1, line width=0.6pt, rounded corners=2pt, align=center, fill=#1!7, inner sep=3pt},
     flecha/.style={-{Stealth[length=4pt]}, line width=0.6pt, ink}]
   \node[caja=muted, text width=8.1cm] (datos) {Datos crudos de los autores, recuperados del historial de git\\
@@ -189,11 +192,11 @@ El trabajo siguió cuatro pasos:
   \draw[flecha] (flora.south) -- (flora.south |- comp.north);
   \draw[flecha] (modelo.south) -- (modelo.south |- comp.north);
 \end{tikzpicture}
-\caption{Montaje de la réplica. FLoRa y FAST-LoRa reciben las mismas redes y se comparan nodo a nodo.}
+\caption{Arquitectura de la réplica. FLoRa y FAST-LoRa reciben las mismas redes y se comparan nodo a nodo.}
 \label{fig:arq}
 \end{figure}
 
-La Fig.~\ref{fig:arq} resume el montaje. FLoRa necesita OMNeT++~6.0 e INET~4.4, de 2022, que no compilan con el gcc~13 del equipo, así que corre en un contenedor Docker con Ubuntu~22.04, OMNeT++~6.0.3 sin interfaz gráfica, INET~4.4.1 y la copia de FLoRa~1.1.0 incluida en el repositorio de experimentos de los autores (commit \texttt{2f623b7}). Ese repositorio no declara las versiones de OMNeT++ ni de INET. Se eligieron por compatibilidad, y que la salida coincida con los datos de los autores confirma la elección. FAST-LoRa y el análisis corren fuera del contenedor en Python~3.12, porque ambos lados fijan versiones incompatibles de numpy. La versión de FAST-LoRa evaluada es la del repositorio de experimentos, que es la que se validó. El paquete publicado~\cite{repofast} da los mismos valores, con diferencias de hasta $2\times10^{-14}$, siempre que el tamaño del paquete se le entregue en bits.
+La Fig.~\ref{fig:arq} resume la arquitectura. FLoRa necesita OMNeT++~6.0 e INET~4.4, de 2022, que no compilan con el gcc~13 del equipo, así que corre en un contenedor Docker con Ubuntu~22.04, OMNeT++~6.0.3 sin interfaz gráfica, INET~4.4.1 y la copia de FLoRa~1.1.0 incluida en el repositorio de experimentos de los autores (commit \texttt{2f623b7}). Ese repositorio no declara las versiones de OMNeT++ ni de INET. Se eligieron por compatibilidad, y que la salida coincida con los datos de los autores confirma la elección. FAST-LoRa y el análisis corren fuera del contenedor en Python~3.12, porque ambos lados fijan versiones incompatibles de numpy. La versión de FAST-LoRa evaluada es la del repositorio de experimentos, que es la que se validó. El paquete publicado~\cite{repofast} da los mismos valores, con diferencias de hasta $2\times10^{-14}$, siempre que el tamaño del paquete se le entregue en bits.
 
 Los datos crudos de la validación, que el repositorio publicó en enero de 2026 y borró en mayo, se recuperaron de su historial de git. El archivo del Exp.~2 trae la posición, el SF y la potencia de cada uno de los 13\,200 nodos, así que FLoRa se corrió sobre las mismas redes en vez de sortear otras.
 
@@ -216,7 +219,7 @@ La Tabla~\ref{tab:cabos} lista las diferencias que dejó la auditoría y el MAE 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[informe, height=4.6cm, xlabel={PDR de FAST-LoRa (\%)}, ylabel={PDR FLoRa $-$ PDR FAST-LoRa (pp)},
+\begin{axis}[informe, height=4.6cm, xlabel={PDR de FAST-LoRa (\char37)}, ylabel={PDR FLoRa $-$ PDR FAST-LoRa (pp)},
     xmin=0, xmax=100, ymin=-5, ymax=5, ytick={-4,-2,0,2,4},
     legend style={at={(0.5,1.03)},anchor=south}, legend cell align=left, legend columns=3]
   \addplot[name path=sup, draw=muted, dashed, forget plot] table[x expr=\thisrow{p}*100, y expr=\thisrow{se2}*100] {datos/banda.dat};
@@ -324,8 +327,8 @@ Para quien valide un modelo contra un simulador, una sola corrida no alcanza cua
 Quedan tres líneas de trabajo. La primera es encontrar la causa del sesgo con 500 nodos, comparando choque por choque los registros de FLoRa con las probabilidades de FAST-LoRa. La segunda es repetir la validación con FLoRa oficial, sin los cambios de la fila~9 de la Tabla~\ref{tab:cabos}, y con el ADR encendido, que es como se usaría el modelo en la práctica; hoy el ADR del código publicado falla al ejecutarse, porque recibe la tabla completa de umbrales de SNR donde va el valor del SF del nodo. La tercera es contrastar ambos con mediciones en hardware, porque FLoRa también es un modelo y los parámetros de propagación de~\cite{bor} valen para un solo entorno. El código, los scripts y los datos derivados de este trabajo están en \url{https://github.com/KnDokusei/fastlora-replica}.
 
 \begin{thebibliography}{99}
-\bibitem{fastlora} L.~Acosta-García, J.~Aznar-Poveda, A.~J.~García-Sánchez \emph{et~al.}, ``FAST-LoRa: An efficient simulation framework for evaluating LoRaWAN networks and transmission parameter strategies,'' \emph{IEEE Access}, vol.~14, pp.~33518--33533, 2026.
-\bibitem{flora} M.~Slabicki, G.~Premsankar y M.~Di~Francesco, ``Adaptive configuration of LoRa networks for dense IoT deployments,'' en \emph{Proc. IEEE/IFIP NOMS}, 2018.
+\bibitem{fastlora} L.~Acosta-García \emph{et~al.}, ``FAST-LoRa: An efficient simulation framework for evaluating LoRaWAN networks and transmission parameter strategies,'' \emph{IEEE Access}, vol.~14, pp.~33518--33533, 2026.
+\bibitem{flora} M.~Slabicki, G.~Premsankar y M.~Di~Francesco, ``Adaptive configuration of LoRa networks for dense IoT deployments,'' en \emph{Proc. IEEE/IFIP NOMS}, 2018, pp.~1--9.
 \bibitem{abramson} N.~Abramson, ``The ALOHA system: Another alternative for computer communications,'' en \emph{Proc. AFIPS Fall Joint Computer Conf.}, 1970, pp.~281--285.
 \bibitem{georgiou} O.~Georgiou y U.~Raza, ``Low power wide area network analysis: Can LoRa scale?'' \emph{IEEE Wireless Commun. Lett.}, vol.~6, no.~2, pp.~162--165, 2017.
 \bibitem{bor} M.~C.~Bor, U.~Roedig, T.~Voigt y J.~M.~Alonso, ``Do LoRa low-power wide-area networks scale?'' en \emph{Proc. ACM MSWiM}, 2016, pp.~59--67.
@@ -334,11 +337,11 @@ Quedan tres líneas de trabajo. La primera es encontrar la causa del sesgo con 5
 \bibitem{croce} D.~Croce, M.~Gucciardo, S.~Mangione, G.~Santaromita e I.~Tinnirello, ``Impact of LoRa imperfect orthogonality: Analysis of link-level performance,'' \emph{IEEE Commun. Lett.}, vol.~22, no.~4, pp.~796--799, 2018.
 \bibitem{toro} V.~Toro-Betancur, G.~Premsankar, M.~Slabicki y M.~Di~Francesco, ``Modeling communication reliability in LoRa networks with device-level accuracy,'' en \emph{Proc. IEEE INFOCOM}, 2021.
 \bibitem{zhang} X.~Zhang, Z.~Lin, S.~Gong, B.~Gu y D.~Niyato, ``Multiagent reinforcement learning with an attention mechanism for improving energy efficiency in LoRa networks,'' en \emph{Proc. IEEE GLOBECOM}, 2023, pp.~4152--4157.
-\bibitem{liando} J.~C.~Liando, A.~Gamage, A.~W.~Tengourtius y M.~Li, ``Known and unknown facts of LoRa: Experiences from a large-scale measurement study,'' \emph{ACM Trans. Sensor Netw.}, vol.~15, no.~2, 2019.
+\bibitem{liando} J.~C.~Liando, A.~Gamage, A.~W.~Tengourtius y M.~Li, ``Known and unknown facts of LoRa: Experiences from a large-scale measurement study,'' \emph{ACM Trans. Sensor Netw.}, vol.~15, no.~2, art.~16, 2019.
 \bibitem{lima} W.~G.~Lima \emph{et~al.}, ``LoRa technology propagation models for IoT network planning in the Amazon regions,'' \emph{Sensors}, vol.~24, no.~5, art.~1621, 2024.
-\bibitem{repofast} jaznrp, ``FastLoRa,'' repositorio GitHub, commit \texttt{fb8b1be}. [En línea]. Disponible: \url{https://github.com/jaznrp/FastLoRa}
 \bibitem{repomarltc} jaznrp, ``MultiAgent-MARLTC,'' repositorio GitHub, commits \texttt{d72e7ad} y \texttt{2f623b7}. [En línea]. Disponible: \url{https://github.com/jaznrp/MultiAgent-MARLTC}
 \bibitem{repoflora} FLoRa, ``florasim/flora,'' repositorio GitHub, versión 1.1.0. [En línea]. Disponible: \url{https://github.com/florasim/flora}
+\bibitem{repofast} jaznrp, ``FastLoRa,'' repositorio GitHub, commit \texttt{fb8b1be}. [En línea]. Disponible: \url{https://github.com/jaznrp/FastLoRa}
 \end{thebibliography}
 
 \end{document}

@@ -37,6 +37,7 @@ Todo se corre desde la raíz del repositorio. Los resultados quedan en `results/
 |---|---|---|
 | Exp. 1: 1 nodo, 144 configuraciones (script de los autores) | `SIM_WORKDIR=/work/third_party/MultiAgent-MARLTC/src scripts/sim.sh python model_verification_simple.py` | 4 min |
 | Una topología del Exp. 2, con tiempos y comparación con los autores | `scripts/sim.sh python scripts/medir_corrida.py 500 1 0` | 19 min (500 nodos) |
+| Demostración en vivo: la red de 10 nodos y 3 gateways en FAST-LoRa y dos veces en FLoRa (otra semilla), PDR por nodo y tiempos | `scripts/sim.sh python scripts/demo.py` | 10 s |
 | Exp. 2: 80 topologías, 4 en paralelo | `scripts/exp2.sh` | ~2 h |
 | Tablas 6 y 7 y criterio de éxito | `.venv/bin/python scripts/juntar.py results/exp2` | segundos |
 | Exp. 3: tiempos con la grilla de la Fig. 6, en serie | `scripts/sim.sh python scripts/exp3.py` | ~1 h |

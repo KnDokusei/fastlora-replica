@@ -55,13 +55,13 @@ IPD-438\enspace\textperiodcentered\enspace Matias Perez Nieto\par
 \medskip
 Cada bloque es lo que se dice en la diapositiva, con su tiempo y el minuto de la exposición en que
 debería terminar. El texto no repite lo que la diapositiva ya muestra: lo completa. La única frase que se
-repite a propósito es la idea central, que aparece en las diapositivas 4, 8 y 12.
+repite a propósito es la idea central, que aparece en las diapositivas 4, 8 y 13.
 
 Continuidad con el avance del 27 de octubre: la diapositiva 2 retoma su pregunta y su reloj; la 3 resume
 en una sola lámina lo que el avance explicó en cinco; la 6, la 8 y la 11 ponen lado a lado lo que el avance
 prometió comparar (el caso de un nodo, el error en redes grandes y los tiempos), sin nombrarlos por su número
-en el artículo; la 7 mide las diferencias que el avance presentó, y la 12 cierra con su frase final, ahora
-con una respuesta concreta.
+en el artículo; la 7 mide las diferencias que el avance presentó, y la 13 cierra con su frase final, ahora
+con una respuesta concreta. La 12 es una demostración en vivo.
 
 Al hablar: decir siempre en qué consiste cada caso (un nodo frente a un gateway, o las 80 redes de 10 a
 500 nodos) y dar el error de la PDR en puntos porcentuales.
@@ -79,8 +79,20 @@ ejemplo «[1:30, hasta 1:50]». Con pdfpc se ve en la pantalla del presentador:
         \archivo{python3 revisar_notas.py}.
   \item Las teclas \texttt{+} y \texttt{-} cambian el tamaño de la letra de la nota. El temporizador parte
         al avanzar desde la portada; \texttt{p} lo pausa y \texttt{Ctrl+T} lo reinicia.
-  \item Las dos diapositivas de respaldo van después de las referencias y no cuentan en el tiempo: sirven
-        para las preguntas.
+  \item Las tres diapositivas de respaldo van después de las referencias y no cuentan en el tiempo: las dos
+        primeras sirven para las preguntas y la tercera tiene el resultado de la demostración.
+\end{itemize}
+
+\textbf{Demostración en vivo (diapositiva 12).} Corre \archivo{scripts/demo.py} en el notebook, que tiene
+Docker y la imagen de FLoRa, y tarda unos 10~s. Las PDR salen siempre iguales, porque las semillas son fijas;
+solo cambian un poco los tiempos.
+\begin{itemize}\setlength{\itemsep}{1pt}\raggedright
+  \item Antes de empezar: abrir una terminal en \archivo{~/2026-2/REDES-2/Proyecto}, agrandar la letra
+        (\texttt{Ctrl+Shift++}), correr el comando una vez para que Docker quede listo y limpiar la pantalla
+        con \texttt{clear}. Mover esa ventana a la pantalla del proyector (\texttt{Super+Shift+flecha}).
+  \item En la diapositiva 12: \texttt{Alt+Tab} a la terminal y correr
+        \archivo{scripts/sim.sh python scripts/demo.py}. Al terminar, \texttt{Alt+Tab} de vuelta a pdfpc.
+  \item Si falla, seguir con el respaldo~3, que tiene el mismo resultado.
 \end{itemize}
 
 \medskip{\color{gris!40}\hrule}\medskip
@@ -95,8 +107,10 @@ ejemplo «[1:30, hasta 1:50]». Con pdfpc se ve en la pantalla del presentador:
   no. Más simulaciones afinarían la cifra de 500 nodos, pero no cambiarían la conclusión. Respaldo~1.
 \item[¿El error con 500 nodos importa en la práctica?] Es pequeño: 0,2 a 0,5 puntos de PDR. Importa porque va
   siempre en la misma dirección y aparece justo donde los choques pesan, que es donde más se usaría el modelo.
-\item[¿Por qué no se hizo el ADR?] El código del ADR de los autores falla al ejecutarse y diagnosticarlo quedaba
-  fuera del alcance; además el artículo validó con el ADR apagado. Queda como trabajo futuro.
+\item[¿Por qué no se hizo el ADR?] El ADR del código de los autores falla por un error de una línea: al calcular el
+  margen de señal recibe la tabla de SNR mínimos de todos los SF en vez del valor del SF del nodo. Corregirlo
+  toma minutos; lo que no alcanzó fue diseñar una comparación justa con el ADR de FLoRa y simular las 80 redes,
+  unas 5 a 8 horas. El artículo también validó con el ADR apagado.
 \item[¿Qué duración del paquete es la correcta?] La del modelo sigue la fórmula de LoRa del artículo; FLoRa
   fija el paquete en 20~bytes, cuenta dos veces 8 símbolos y trunca una división. Respaldo~2.
 \item[¿Cómo se sabe que un nodo «se aleja más de lo que permite el azar»?] Se divide su diferencia con FLoRa por

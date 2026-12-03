@@ -33,12 +33,15 @@ results/**
 !results/exp3_fig6/tiempos.csv
 !results/variantes/*.csv
 !results/semillas/analisis*
+!results/demo/*/demo*.csv
 
 # Notas de trabajo locales (bitácora, hallazgos, memoria)
 .claude/
 
 # Material del curso
 **/PautaRevision*.pdf
+# Informes corregidos por el profesor (traen nota y comentarios)
+Informe-final/3._*_informe_avance_FASTLoRa.pdf
 
 # Guion generado al compilar la presentación final
 *.gui

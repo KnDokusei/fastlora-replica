@@ -54,7 +54,7 @@
 \subtitle{Replicación independiente de la validación de FAST-LoRa}
 \author[M. Perez Nieto]{Matias Perez Nieto}
 \institute[USM]{Departamento de Electrónica\\Universidad Técnica Federico Santa María}
-\date[IPD-438 · 1-dic-2026]{IPD-438\enspace\textperiodcentered\enspace Presentación final\enspace\textperiodcentered\enspace 1 de diciembre de 2026}
+\date[IPD-438 · 27-nov-2026]{IPD-438\enspace\textperiodcentered\enspace Presentación final\enspace\textperiodcentered\enspace 27 de noviembre de 2026}
 
 % --- Logos ---
 % No se publican en el repositorio: si faltan en figuras/ (logo-usm.jpg, logo-electronica.jpg), la
@@ -457,7 +457,7 @@
             nodes near coords style={font=\scriptsize\bfseries}]
           \draw[gris!60] (axis cs:0.74,1.5) -- (axis cs:1.27,1.5);
           \draw[usmTexto, dashed, thick] (axis cs:0.9403,0.4) -- (axis cs:0.9403,6.55)
-            node[above, font=\scriptsize, text=usmTexto] {modelo sin cambios: 0,94};
+            node[above, font=\scriptsize, text=usmTexto] {error del artículo: 0,94};
           % Barras azules: la corrección baja el error; rojas: lo sube. Cada una va de la base al valor.
           \addplot[only marks, mark=*, mark size=3pt, usmAzul,
               error bars/error bar style={line width=7pt, usmAzul!45},
@@ -480,23 +480,25 @@
       \opcion[eloVerde]{\faCheck}{Los dos promedios de eficiencia (0,040 y 0,038) son correctos: miden cosas distintas.}
       \opcion[eloVerde]{\faCheck}{La rapidez es de 10\,000 veces, no de 1000.}
       \opcion[usmDorado]{\faExclamation}{El ejemplo publicado pasa el paquete en bits: eficiencia 5 veces menor.}
-      \opcion[gris]{\faQuestion}{Sin probar: el ADR y 2 cambios no documentados de FLoRa.}
+      \opcion[usmDorado]{\faBug}{El ADR del código falla por un error de una línea: pasa una tabla donde va un número.}
+      \opcion[gris]{\faQuestion}{Sin medir: 2 cambios no documentados de FLoRa.}
     \end{column}
   \end{columns}
   \guion{1:45}{%
-    En el avance les mostré varias cosas que no calzaban entre el artículo, el código y FLoRa. Aquí está
-    cuánto pesa cada una. La línea punteada es el error del modelo sin cambios, 0,94 puntos, y cada barra
-    muestra hasta dónde se mueve al corregir una diferencia: azul si baja, rojo si sube.
+    Estas son las diferencias que encontré en el avance, y cuánto pesa cada una. La línea punteada es el
+    error que reporta el artículo, el 0,94 de antes: en promedio, la PDR del modelo y la de FLoRa difieren
+    en menos de un punto por nodo. Cada barra muestra cuánto cambia ese error si corrijo una sola
+    diferencia: azul si baja, rojo si sube.
     \parrafo
-    Las diferencias en cómo se calculan los choques pesan poco. La más importante es cuánto más fuerte debe
-    llegar un paquete para sobrevivir a un choque: con el valor de FLoRa el error baja un 10 por ciento.
-    Pesan poco porque cada nodo transmite muy de vez en cuando, y dos paquetes rara vez se pisan.
+    Las diferencias en cómo se calculan los choques pesan poco, a lo más un 10 por ciento, porque cada nodo
+    transmite muy de vez en cuando y dos paquetes rara vez se pisan.
     \parrafo
     La barra roja es FLoRa calculando paquetes más largos: empeora la PDR, pero arregla la eficiencia
     energética; lo explico en un momento.
     \parrafo
-    A la derecha, lo que no se ve en esta escala: dos cosas del avance se confirmaron, una es un error del
-    ejemplo que publicaron los autores, y el ADR quedó sin probar.}
+    A la derecha, lo que no se ve en esta escala: dos cosas del avance se confirmaron, el ejemplo que
+    publicaron los autores tiene un error, y el ADR falla por un error de una línea: recibe una tabla
+    completa donde va un solo número.}
 \end{frame}
 
 % =====================================================================
@@ -547,11 +549,17 @@
             yticklabel style={text width=3.3cm, align=right, font=\scriptsize},
             xlabel={FLoRa menos modelo (puntos de PDR)},
             xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=1},
-            point meta=x, visualization depends on={\thisrow{z}\as\zval},
-            nodes near coords={\pgfmathprintnumber[showpos,fixed,fixed zerofill,precision=2,assume math mode=true]{\pgfplotspointmeta}%
-              \enspace{\color{gris}\pgfmathprintnumber[fixed,precision=0,assume math mode=true]{\zval}\,\%}},
+            bar shift=0pt, point meta={abs(\thisrow{sesgo})}, visualization depends on={\thisrow{z}\as\zval},
             nodes near coords style={font=\scriptsize, anchor=west, text=usmTexto}]
-          \addplot[fill=usmAzul, draw=none] table[x=sesgo, y=y] {datos/sesgo500.dat};
+          % Dos series solo para poner el signo: + en las positivas y un menos tipográfico en la negativa
+          \addplot[fill=usmAzul, draw=none, restrict expr to domain={\thisrow{sesgo}}{0:10},
+              nodes near coords={+\pgfmathprintnumber[fixed,fixed zerofill,precision=2,assume math mode=true]{\pgfplotspointmeta}%
+                \enspace{\color{gris}\pgfmathprintnumber[fixed,precision=0,assume math mode=true]{\zval}\,\%}}]
+            table[x=sesgo, y=y] {datos/sesgo500.dat};
+          \addplot[fill=usmAzul, draw=none, restrict expr to domain={\thisrow{sesgo}}{-10:0},
+              nodes near coords={\textminus\pgfmathprintnumber[fixed,fixed zerofill,precision=2,assume math mode=true]{\pgfplotspointmeta}%
+                \enspace{\color{gris}\pgfmathprintnumber[fixed,precision=0,assume math mode=true]{\zval}\,\%}}]
+            table[x=sesgo, y=y] {datos/sesgo500.dat};
           \draw[usmTexto, line width=0.6pt] (axis cs:0,0.4) -- (axis cs:0,5.6);
         \end{axis}
       \end{tikzpicture}
@@ -573,7 +581,7 @@
     ¿Qué pasa con 500 nodos? El modelo predice menos paquetes entregados que FLoRa, y siempre en esa
     dirección: es pesimista con los choques.
     \parrafo
-    Probé las correcciones de la tabla anterior. Con el umbral de FLoRa la diferencia baja de 0,46 a 0,15
+    Probé las mismas correcciones de antes. Con el umbral de FLoRa la diferencia baja de 0,46 a 0,15
     puntos, y con todas las correcciones de choque casi llega a cero. Pero eso es engañoso: en el modelo, un
     paquete más largo choca más, y los paquetes de FLoRa son más largos. Si solo se alarga el paquete, la
     diferencia sube a 0,85.
@@ -585,46 +593,70 @@
 \end{frame}
 
 % =====================================================================
-\begin{frame}{Dos datos de entrada explican el error de la eficiencia energética}
-  \begin{columns}[c,onlytextwidth]
-    \begin{column}{0.52\textwidth}
+\begin{frame}{Casi todo el error de eficiencia viene de los datos de entrada}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      {\small
+        $\text{eficiencia}=\dfrac{\text{bits entregados}}{\text{energía}}$\par\vspace{1mm}
+        $\text{energía}=\text{potencia}\times\text{duración}$\par}
+      \vspace{3mm}
+      % Energía de un paquete en SF11 a 14 dBm como área, a escala: potencia × tiempo en el aire de cada herramienta
+      \begin{tikzpicture}[x=0.0062cm, y=0.0092cm, font=\scriptsize]
+        \fill[gris!30] (0,0) rectangle (708.6,206);
+        \fill[usmAzul, fill opacity=0.35] (0,0) rectangle (577.5,304);
+        \draw[gris!70!black, thick] (0,0) rectangle (708.6,206);
+        \draw[usmAzul, thick] (0,0) rectangle (577.5,304);
+        \draw[-{Stealth[length=1.8mm]}, usmTexto] (0,0) -- (790,0);
+        \draw[-{Stealth[length=1.8mm]}, usmTexto] (0,0) -- (0,350) node[above] {potencia};
+        \node[anchor=north west, text=usmTexto] at (0,-12) {duración del paquete};
+        \foreach \p in {206,304} \draw[usmTexto] (-12,\p) -- (0,\p) node[left=3pt] {\p~mW};
+        \draw[usmTexto] (577.5,0) -- (577.5,-12) node[anchor=north east, inner xsep=1pt] {578~ms};
+        \draw[usmTexto] (708.6,0) -- (708.6,-12) node[anchor=north west, inner xsep=1pt] {709~ms};
+        \node[text=usmTexto] at (290,103) {energía = área};
+        \node[above, text=usmAzul, font=\scriptsize\bfseries] at (290,304) {FAST-LoRa: 176~mJ};
+        \node[right, align=left, text=gris!70!black, font=\scriptsize\bfseries] at (708.6,103) {FLoRa:\\146~mJ};
+      \end{tikzpicture}
+
+      \vspace{3mm}
+      {\scriptsize\raggedright
+        Un paquete en SF11. FLoRa supone una radio que gasta menos y alarga el paquete por errores en su fórmula.
+        Gasta 17~\% menos energía y su eficiencia sale 20~\% mayor, aunque los dos entreguen todos los paquetes.\par}
+    \end{column}
+    \begin{column}{0.47\textwidth}
       \begin{tikzpicture}
-        \begin{axis}[lamina, ybar=2pt, width=\linewidth, height=5.4cm, bar width=13pt,
-            ymin=0, ymax=0.048, xmin=0.5, xmax=3.5, xtick={1,2,3}, xmajorgrids=false,
-            xticklabels={Modelo sin cambios, Paquetes y potencia de FLoRa, Todo igual que en FLoRa},
-            xticklabel style={text width=1.9cm, align=center, font=\scriptsize},
+        \begin{axis}[lamina, ybar, bar shift=0pt, width=\linewidth, height=5.4cm, bar width=24pt,
+            ymin=0, ymax=0.05, xmin=0.45, xmax=3.55, xtick={1,2,3}, xmajorgrids=false,
+            xticklabels={El artículo, Con la potencia y la duración de FLoRa, {Además, promedio de 5 simulaciones}},
+            xticklabel style={text width=1.6cm, align=center, font=\scriptsize},
             ylabel={Error medio de la eficiencia (bits/mJ)}, scaled y ticks=false,
+            ytick={0,0.01,0.02,0.03,0.04,0.05},
             yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
-            nodes near coords, nodes near coords style={font=\tiny,
-              /pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/precision=3,
-              /pgf/number format/assume math mode=true},
-            legend style={at={(0.5,1.03)},anchor=south}, legend columns=2, legend cell align=left, area legend]
-          \addplot[fill=usmAzul!35, draw=none] table[x=x, y=r1] {datos/ee.dat};
-          \addlegendentry{1 simulación por red}
-          \addplot[fill=usmAzul, draw=none] table[x=x, y=r5] {datos/ee.dat};
-          \addlegendentry{5 simulaciones}
+            visualization depends on={\thisrow{pct}\as\pctval},
+            nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=3,assume math mode=true]{\pgfplotspointmeta}\\
+              {\color{gris}\pgfmathprintnumber[fixed,precision=0,assume math mode=true]{\pctval}\,\%}},
+            nodes near coords style={font=\scriptsize\bfseries, align=center, text=usmTexto}]
+          \addplot[fill=usmDorado, draw=none, restrict x to domain=1:1] table[x=x, y=mae] {datos/ee.dat};
+          \addplot[fill=usmAzul!55, draw=none, restrict x to domain=2:2] table[x=x, y=mae] {datos/ee.dat};
+          \addplot[fill=usmAzul, draw=none, restrict x to domain=3:3] table[x=x, y=mae] {datos/ee.dat};
         \end{axis}
       \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{block}{Duración del paquete}
-        FLoRa lo calcula un 45~\% más largo en SF7: usa 20~bytes fijos y cuenta símbolos de más.
-      \end{block}
-      \begin{block}{Potencia al transmitir}
-        FLoRa supone que la radio gasta 206~mW; el modelo, 304~mW medidos en hardware~[5].
-      \end{block}
-      {\footnotesize La eficiencia energética son los bits entregados por milijoule gastado. Con esos dos datos
-        iguales, el modelo da la misma eficiencia que FLoRa con un solo nodo.\par}
+
+      {\scriptsize\color{gris} En gris, el error como porcentaje de la eficiencia media de un nodo (0,51~bits/mJ),
+        en las 80 redes.\par}
     \end{column}
   \end{columns}
-  \guion{1:15}{%
-    Con la eficiencia energética, que son los bits entregados por milijoule, la historia es otra. La
-    diferencia entre el modelo y FLoRa sale de dos datos de entrada: FLoRa calcula paquetes un 45 por ciento
-    más largos, por errores en su fórmula, y supone que la radio gasta menos al transmitir.
+  \guion{1:30}{%
+    Ahora la eficiencia energética: cuántos bits llegan por cada milijoule gastado. La energía de un paquete
+    es la potencia de la radio por lo que dura el paquete, el área de estos rectángulos. Y aquí las dos
+    herramientas no parten de los mismos datos: FLoRa supone una radio que gasta menos, 206 milivatios contra
+    304, y alarga el paquete por errores en su fórmula. En SF11, FLoRa gasta un 17 por ciento menos y su
+    eficiencia sale un 20 por ciento mayor, aunque los dos entreguen todos los paquetes.
     \parrafo
-    Si le doy al modelo esos mismos dos valores, su error baja a la mitad, y con cinco simulaciones baja de
-    0,040 a 0,009: casi desaparece. Lo que el artículo reporta como error de eficiencia es, en su mayor
-    parte, que las dos herramientas no usan los mismos datos.}
+    A la derecha, el error en las 80 redes. El artículo reporta 0,040, un 8 por ciento de la eficiencia
+    media. Si le doy al modelo la potencia y la duración de FLoRa, baja a la mitad, y con cinco simulaciones
+    queda en un 2 por ciento. El error de eficiencia era, sobre todo, que las herramientas usan datos
+    distintos.}
 \end{frame}
 
 % =====================================================================
@@ -689,6 +721,63 @@
     A la derecha está cuántas veces más rápido es el modelo: entre quince mil y treinta y tres mil veces en
     mi equipo, y hasta cincuenta mil con los datos del artículo. El texto del artículo dice hasta mil veces,
     la línea roja. Se quedaron cortos: su modelo es diez veces más rápido de lo que ellos mismos dicen.}
+\end{frame}
+
+% =====================================================================
+% Demostración en vivo con scripts/demo.py. La diapositiva no adelanta el resultado: el respaldo 3 lo tiene por si
+% la demostración falla.
+\begin{frame}{En vivo: la misma red, calculada una vez y simulada dos}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.37\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=4.4cm, height=4.4cm, scale only axis, xmin=0, xmax=1000, ymin=0, ymax=1000,
+            xtick=\empty, ytick=\empty, axis line style={gris!50}]
+          % El número va a la derecha del nodo, o a la izquierda si otro nodo cercano lo taparía (columna izq)
+          \addplot[only marks, mark=*, mark size=2.2pt, usmAzul, point meta=explicit symbolic,
+              restrict expr to domain={\thisrow{izq}}{0:0},
+              nodes near coords, nodes near coords style={font=\scriptsize\bfseries, text=usmTexto, anchor=west,
+                xshift=1pt}]
+            table[x=POS_X, y=POS_Y, meta=nodo] {datos/red10.dat};
+          \addplot[only marks, mark=*, mark size=2.2pt, usmAzul, point meta=explicit symbolic,
+              restrict expr to domain={\thisrow{izq}}{1:1},
+              nodes near coords, nodes near coords style={font=\scriptsize\bfseries, text=usmTexto, anchor=east,
+                xshift=-1pt}]
+            table[x=POS_X, y=POS_Y, meta=nodo] {datos/red10.dat};
+          \addplot[only marks, mark=triangle*, mark size=4pt, usmTexto, draw=white]
+            table[x=POS_X, y=POS_Y] {datos/gw10.dat};
+        \end{axis}
+      \end{tikzpicture}\\[1mm]
+      {\scriptsize La red más chica de las 80: 10 nodos y 3 gateways ($\blacktriangle$) en 1~km $\times$ 1~km.\par}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+      \tikz\node[fill=usmTexto, text=white, rounded corners=2pt, inner sep=5pt, font=\ttfamily\footnotesize]
+        {\$ scripts/sim.sh python scripts/demo.py};
+
+      \vspace{4mm}
+      \paso{1}{FAST-LoRa}{calcula la PDR de los 10 nodos.}
+      \paso{2}{FLoRa}{simula los 5 días, paquete por paquete.}
+      \paso{3}{FLoRa otra vez}{la misma red; solo cambia la semilla del azar.}
+
+      \vspace{3mm}
+      {\small\bfseries\color{usmAzul}Qué mirar\par}
+      \vspace{2mm}
+      \opcion{\faStopwatch}{Cuánto tarda cada herramienta.}
+      \opcion{\faDice}{Cuánto cambia FLoRa de una simulación a otra.}
+      \opcion{\faBullseye}{Dónde queda el modelo respecto de las dos.}
+    \end{column}
+  \end{columns}
+  \guion{1:45}{%
+    Antes de cerrar, lo muestro en vivo. Esta es la red más chica de las 80 del artículo: 10 nodos y 3
+    gateways. El programa la calcula con FAST-LoRa y después la simula dos veces en FLoRa, con la misma red
+    y solo otra semilla del azar.
+    \parrafo
+    [Cambiar a la terminal y correr.] FAST-LoRa responde en una fracción de milisegundo. FLoRa tarda unos
+    cuatro segundos por simulación, y es la red más chica.
+    \parrafo
+    Miren el nodo marcado, el 6: FLoRa da 46 por ciento en una simulación y 39 en la otra; el modelo, 40. En
+    promedio, las dos simulaciones de FLoRa difieren en 2 puntos, más de lo que el modelo se aleja de
+    cualquiera de ellas. Lo mismo que en las 80 redes, ahora en vivo.}
 \end{frame}
 
 % =====================================================================
@@ -811,6 +900,37 @@
     Todas como en FLoRa & & & 0,851 & 0,0184 \\
     \bottomrule
   \end{tabular}
+\end{frame}
+
+% Resultado guardado de scripts/demo.py, por si la demostración falla en vivo (las PDR no cambian de una corrida a
+% otra; los tiempos sí, un poco)
+\begin{frame}{Respaldo · El resultado de la demostración en vivo}
+  \input{datos/demo_cifras.tex}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \footnotesize
+      \renewcommand{\arraystretch}{1.1}
+      \setlength{\tabcolsep}{5pt}
+      \begin{tabular}{@{}cc ccc@{}}
+        \toprule
+        & & \multicolumn{3}{c}{PDR (\%)} \\ \cmidrule(l){3-5}
+        & & \multicolumn{2}{c}{FLoRa} & \\ \cmidrule(lr){3-4}
+        Nodo & SF & semilla 0 & semilla 1 & FAST-LoRa \\ \midrule
+        \filas{datos/demo.tex}
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \cifra[2.6cm]{\demoTflora~s}{por simulación de FLoRa}\hfill
+      \cifra[2.6cm]{\demoTmodelo~ms}{FAST-LoRa}
+
+      \vspace{6mm}
+      \cifra[5.5cm]{\demoFloraFlora{} puntos}{entre las dos simulaciones de FLoRa, en promedio por nodo. El modelo se
+        aleja \demoModeloUno{} y \demoModeloDos{} puntos de cada una.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

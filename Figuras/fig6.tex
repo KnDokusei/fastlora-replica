@@ -40,13 +40,13 @@
       title={\footnotesize (a)}, title style={at={(0.02,0.96)}, anchor=north west}]
     \addplot[fill=warm, draw=warm, error bars/.cd, y dir=both, y explicit]
       table[x=N, y=flora_art, y error=flora_art_std] {datos/fig6.dat};
-    \addlegendentry{FLoRa, artículo}
+    \addlegendentry{FLoRa, publicado}
     \addplot[fill=accent, draw=accent, error bars/.cd, y dir=both, y explicit]
       table[x=N, y=flora_rep, y error=flora_rep_std] {datos/fig6.dat};
     \addlegendentry{FLoRa, réplica}
     \addplot[rayado=warm, draw=warm, error bars/.cd, y dir=both, y explicit]
       table[x=N, y=fast_art, y error=fast_art_std] {datos/fig6.dat};
-    \addlegendentry{FAST-LoRa, artículo}
+    \addlegendentry{FAST-LoRa, publicado}
     \addplot[rayado=accent, draw=accent, error bars/.cd, y dir=both, y explicit]
       table[x=N, y=fast_rep, y error=fast_rep_std] {datos/fig6.dat};
     \addlegendentry{FAST-LoRa, réplica}
@@ -59,7 +59,7 @@
     \addplot[warm, thick, mark=square*, mark size=1.6pt] table[x=N, y=acel_art] {datos/fig6.dat};
     \addplot[accent, thick, mark=*, mark size=1.6pt] table[x=N, y=acel_rep] {datos/fig6.dat};
     \draw[muted, dashed] (rel axis cs:0,0.0167) -- (rel axis cs:1,0.0167)
-      node[pos=0.98, above, anchor=south east, font=\scriptsize, muted] {$10^{3}$ (texto del artículo)};
+      node[pos=0.98, above, anchor=south east, font=\scriptsize, muted] {$10^{3}$ (declarado en [1])};
 \end{groupplot}
 \end{tikzpicture}
 \end{document}

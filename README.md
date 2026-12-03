@@ -3,14 +3,38 @@
 Réplica independiente de la validación de FAST-LoRa (Acosta-García et al., *IEEE Access* vol. 14, 2026):
 modelo analítico contra simulación paquete a paquete en FLoRa. Proyecto del curso IPD-438, USM.
 
+Autor: Matías Pérez Nieto (matias.perezn@usm.cl), Departamento de Electrónica, Universidad Técnica Federico Santa María.
+
 ## Resultados
 
-El informe final está en [`Informe-final/informe_final.pdf`](Informe-final/informe_final.pdf) (6 páginas). En resumen:
+El informe final está en [`Informe-final/informe_final.pdf`](Informe-final/informe_final.pdf) (6 páginas, formato IEEE). En resumen:
 
-- El entorno reproduce de forma exacta los resultados de los autores: las 144 configuraciones del Exp. 1 y las 80 redes del Exp. 2 dan las mismas cifras, y las Tablas 6 y 7 del artículo coinciden celda por celda.
-- Con una sola corrida de FLoRa, el 88 % del MAE de la PDR que reporta el artículo (0,940×10⁻²) se explica por el azar de muestreo del simulador. Promediando cinco corridas por red, en redes de hasta 100 nodos el error del modelo queda en el piso de ruido (entre 0,36 y 0,37×10⁻²); con 500 nodos el modelo subestima la PDR en 0,2 a 0,5×10⁻².
-- El error de la EE viene sobre todo de que FAST-LoRa y FLoRa usan otro tiempo en el aire y otra potencia de transmisión: con los parámetros de FLoRa y cinco corridas, el MAE baja de 0,040 a 0,009 bits/mJ.
-- La aceleración medida es de 1,5 a 3,3×10⁴, un orden de magnitud más que los 10³ que menciona el texto del artículo.
+- El entorno reproduce de forma exacta los resultados publicados: las 144 configuraciones del Exp. 1 y las 80 redes del Exp. 2 dan las mismas cifras, y el error por tamaño de red y número de gateways coincide en todas las combinaciones.
+- Con una sola corrida de FLoRa, el 88 % del error de la PDR publicado (MAE de 0,94 puntos porcentuales) se explica por el azar de muestreo del simulador. Promediando cinco corridas por red, en redes de hasta 100 nodos el error de FAST-LoRa queda en el piso de ruido (0,36 a 0,37 pp); con 500 nodos subestima la PDR en 0,2 a 0,5 pp.
+- El error de la EE viene sobre todo de que FAST-LoRa y FLoRa usan otro tiempo en el aire y otra potencia de transmisión: al igualarlos y promediar cinco corridas baja del 7,9 % al 1,7 % de la EE media de un nodo.
+- FAST-LoRa resultó entre 15 000 y 33 000 veces más rápido que FLoRa, un orden de magnitud más que las 1000 veces que declara la publicación.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `Informe-final/` | Informe final (`.tex`, `.pdf`) y `generar_datos.py`, que arma los datos de sus figuras desde `results/` |
+| `Figuras/` | Figura de tiempos (publicado contra réplica), usada por el informe |
+| `scripts/` | Experimentos, análisis, demostración en vivo y ejecución en otra máquina |
+| `results/` | Resúmenes que respaldan las tablas y figuras: datos de los autores (`exp1/`, `exp2/`), variantes del modelo, semillas extra, tiempos y demostración |
+| `docker/` | Imagen con OMNeT++ 6.0.3, INET 4.4.1 y FLoRa |
+| `Presentacion-final/`, `Presentacion-avance/`, `Informe-avance/` | Presentaciones e informe de las etapas anteriores |
+
+## Revisión rápida, sin simular
+
+Las figuras y tablas del informe salen de los resúmenes versionados en `results/`, así que se pueden regenerar en segundos sin Docker ni FLoRa:
+
+```bash
+scripts/setup_third_party.sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python scripts/fig6.py && (cd Figuras && latexmk -pdf fig6.tex)
+.venv/bin/python Informe-final/generar_datos.py && (cd Informe-final && latexmk -pdf informe_final.tex)
+```
 
 ## Entorno
 
@@ -27,7 +51,7 @@ scripts/sim.sh scripts/build_flora.sh   # compila FLoRa dentro del contenedor
 scripts/sim.sh                      # shell en el contenedor, proyecto montado en /work
 ```
 
-Los repositorios de los autores no declaran las versiones de OMNeT++ ni de INET; se eligieron por compatibilidad y se validaron porque la salida coincide con los datos de los autores (sección IV-C del informe). Los commits de cada dependencia están fijados en `scripts/setup_third_party.sh`.
+Los repositorios de los autores no declaran las versiones de OMNeT++ ni de INET; se eligieron por compatibilidad y se validaron porque la salida coincide con los datos de los autores (sección IV-C del informe, «Arquitectura de la réplica»). Los commits de cada dependencia están fijados en `scripts/setup_third_party.sh`.
 
 ## Experimentos
 
@@ -39,11 +63,11 @@ Todo se corre desde la raíz del repositorio. Los resultados quedan en `results/
 | Una topología del Exp. 2, con tiempos y comparación con los autores | `scripts/sim.sh python scripts/medir_corrida.py 500 1 0` | 19 min (500 nodos) |
 | Demostración en vivo: la red de 10 nodos y 3 gateways en FAST-LoRa y dos veces en FLoRa (otra semilla), PDR por nodo y tiempos | `scripts/sim.sh python scripts/demo.py` | 10 s |
 | Exp. 2: 80 topologías, 4 en paralelo | `scripts/exp2.sh` | ~2 h |
-| Tablas 6 y 7 y criterio de éxito | `.venv/bin/python scripts/juntar.py results/exp2` | segundos |
-| Exp. 3: tiempos con la grilla de la Fig. 6, en serie | `scripts/sim.sh python scripts/exp3.py` | ~1 h |
+| MAE por tamaño de red y número de gateways (requiere haber corrido el Exp. 2) | `.venv/bin/python scripts/juntar.py results/exp2` | segundos |
+| Exp. 3: tiempos con los tamaños de red de la validación original, en serie | `scripts/sim.sh python scripts/exp3.py` | ~1 h |
 | Informe final (6 páginas, IEEE) | `.venv/bin/python Informe-final/generar_datos.py` y luego `latexmk -pdf informe_final.tex` en `Informe-final/` (usa `Figuras/fig6.pdf`) | segundos |
 | Presentación final (20 min, beamer) | `.venv/bin/python Presentacion-final/generar_datos.py` y luego, en `Presentacion-final/`, `latexmk -pdf presentacion_final.tex` y `latexmk -pdf guion_final.tex` (guion con tiempos; las notas van a pdfpc). Los logos no se publican: sin `Presentacion-final/figuras/logo-usm.jpg` y `logo-electronica.jpg` compila sin ellos | segundos |
-| Figura de la Fig. 6: artículo contra réplica | `.venv/bin/python scripts/fig6.py` y luego `latexmk -pdf fig6.tex` en `Figuras/` | segundos |
+| Figura de tiempos: publicado contra réplica | `.venv/bin/python scripts/fig6.py` y luego `latexmk -pdf fig6.tex` en `Figuras/` | segundos |
 | Variantes del modelo, una por discrepancia | `scripts/sim.sh python scripts/variantes.py` | 15 s |
 | Semillas extra de FLoRa (ruido de muestreo) | `scripts/semillas.sh` y luego `.venv/bin/python scripts/analizar_semillas.py` | ~1 h |
 
